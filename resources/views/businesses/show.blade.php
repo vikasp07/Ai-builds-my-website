@@ -12,6 +12,29 @@
         </div>
     </div>
 
+    @if ($business->status === 'ingesting' || $business->sources->contains('fetch_status', 'pending'))
+        <div x-data="{
+                status: '{{ $business->status }}',
+                pending: {{ $business->sources->where('fetch_status', 'pending')->count() }},
+                init() {
+                    const timer = setInterval(async () => {
+                        const res = await fetch('{{ route('businesses.status', $business) }}');
+                        if (!res.ok) return;
+                        const data = await res.json();
+                        this.status = data.status;
+                        this.pending = data.pending_sources;
+                        if (data.pending_sources === 0 && data.status !== 'ingesting') {
+                            clearInterval(timer);
+                            window.location.reload();
+                        }
+                    }, 3000);
+                }
+            }"
+            class="rounded-xl border border-indigo-200 bg-indigo-50 px-4 py-3 text-sm text-indigo-800">
+            Processing sources in the background (<span x-text="pending"></span> pending)... This page refreshes automatically when ready.
+        </div>
+    @endif
+
     <div class="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
         <h2 class="text-lg font-semibold text-slate-900">Sources ({{ $business->sources->count() }})</h2>
         <p class="mt-1 text-sm text-slate-600">All links, files, and notes attached to this business.</p>

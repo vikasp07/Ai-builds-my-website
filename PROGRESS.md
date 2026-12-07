@@ -19,3 +19,8 @@
 - **Done**: Added `config/ai.php`, `AiClient` & `SearchProvider` contracts, `GeminiClient` (structured JSON + 1 repair retry + rate-limit error handling + multimodal inline attachments), `GeminiGroundingSearchProvider`, `NullSearchProvider`, `SearchResult` DTO, `AiException`, and service bindings.
 - **Tested**: `AiClientAndSearchTest` (6 tests with `Http::fake()` covering structured JSON, repair retry, double-failure exception, 429 rate limit, grounding search, and null search).
 - **Known issues**: None.
+
+## Branch 5: `feature/ingestion-pipeline`
+- **Done**: Installed `smalot/pdfparser`, built `SsrfGuard`, `LinkFetcher`, `FileParser`, `IngestSourceJob`, `RunWebSearchJob`, status polling endpoint (`/businesses/{business}/status`), and Alpine polling banner in `businesses/show.blade.php`.
+- **Tested**: `IngestionPipelineTest` (SSRF guard, blocked social link -> `blocked_source` question, scanned PDF fallback + image OCR, multi-candidate web search -> `disambiguation` question).
+- **Known issues**: None.
