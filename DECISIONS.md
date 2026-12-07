@@ -13,3 +13,7 @@
 ## Branch 3: `feature/intake-form`
 - **Source Classification**: `SourceRegistrar` classifies social domains (`instagram.com`, `facebook.com`, `linkedin.com`, `x.com`, `tiktok.com`, `yelp.com`) as `social_link`, Google Maps/Business URLs as `google_listing`, and other HTTP(S) URLs as `user_input`.
 - **Upload Security**: Uploaded files are validated by MIME/extension (`pdf,jpg,jpeg,png,webp,txt,csv`) and size (10 MB max) and stored on the `public` disk with random 32-character filenames under `businesses/{id}/uploads/`.
+
+## Branch 4: `feature/ai-client-and-search`
+- **Pluggable AI & Search**: Wrapped Gemini REST API behind `App\Contracts\AiClient` (`GeminiClient`) and web search behind `App\Contracts\SearchProvider` (`GeminiGroundingSearchProvider` / `NullSearchProvider` via `SEARCH_PROVIDER` env flag).
+- **Invalid JSON Repair**: `GeminiClient::generateJson()` enforces `responseMimeType: application/json` + `responseSchema` and automatically performs one repair-prompt retry before throwing `AiException`.
