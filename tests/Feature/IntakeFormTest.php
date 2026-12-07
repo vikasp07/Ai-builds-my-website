@@ -7,6 +7,7 @@ use App\Models\Source;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
@@ -16,6 +17,7 @@ class IntakeFormTest extends TestCase
 
     public function test_user_can_create_business_with_links_notes_and_files(): void
     {
+        Queue::fake();
         Storage::fake('public');
         $user = User::factory()->create();
 

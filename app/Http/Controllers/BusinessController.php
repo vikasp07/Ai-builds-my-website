@@ -4,8 +4,12 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\AddSourcesRequest;
 use App\Http\Requests\StoreBusinessRequest;
+use App\Jobs\IngestSourceJob;
+use App\Jobs\RunWebSearchJob;
 use App\Models\Business;
+use App\Models\Source;
 use App\Services\SourceRegistrar;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\View\View;
@@ -22,16 +26,24 @@ class BusinessController extends Controller
         $business = Auth::user()->businesses()->create([
             'name' => trim($request->validated('name')),
             'city' => trim($request->validated('city')),
-            'status' => Business::STATUS_INTAKE,
+            'status' => Business::STATUS_INGESTING,
         ]);
 
-        $registrar->register(
+        $created = $registrar->register(
             business: $business,
             notes: $request->validated('notes'),
             googleListingUrl: $request->validated('google_listing_url'),
             links: $request->validated('links', []),
             files: $request->file('files', []),
         );
+
+        foreach ($created as $source) {
+            if ($source->fetch_status === Source::STATUS_PENDING) {
+                IngestSourceJob::dispatch($source->id);
+            }
+        }
+
+        RunWebSearchJob::dispatch($business->id);
 
         return redirect()
             ->route('businesses.show', $business)
@@ -62,8 +74,26 @@ class BusinessController extends Controller
             return back()->with('error', 'Please provide at least one note, link, or file.');
         }
 
+        foreach ($created as $source) {
+            if ($source->fetch_status === Source::STATUS_PENDING) {
+                IngestSourceJob::dispatch($source->id);
+            }
+        }
+
         return redirect()
             ->route('businesses.show', $business)
-            ->with('status', count($created).' new source(s) added.');
+            ->with('status', count($created).' new source(s) queued for ingestion.');
+    }
+
+    public function status(Business $business): JsonResponse
+    {
+        abort_unless($business->user_id === Auth::id(), 403);
+
+        return response()->json([
+            'status' => $business->status,
+            'pending_sources' => $business->sources()->where('fetch_status', Source::STATUS_PENDING)->count(),
+            'open_questions' => $business->questions()->where('status', 'open')->count(),
+            'facts_count' => $business->facts()->count(),
+        ]);
     }
 }

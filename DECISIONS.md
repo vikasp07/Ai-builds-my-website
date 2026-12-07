@@ -17,3 +17,8 @@
 ## Branch 4: `feature/ai-client-and-search`
 - **Pluggable AI & Search**: Wrapped Gemini REST API behind `App\Contracts\AiClient` (`GeminiClient`) and web search behind `App\Contracts\SearchProvider` (`GeminiGroundingSearchProvider` / `NullSearchProvider` via `SEARCH_PROVIDER` env flag).
 - **Invalid JSON Repair**: `GeminiClient::generateJson()` enforces `responseMimeType: application/json` + `responseSchema` and automatically performs one repair-prompt retry before throwing `AiException`.
+
+## Branch 5: `feature/ingestion-pipeline`
+- **SSRF Protection**: `SsrfGuard` rejects non-HTTP(S) schemes, local hostnames, and any DNS-resolved IP in private or reserved ranges (`FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE`), with redirects disabled during HTTP fetch.
+- **PDF & Image Handling**: `FileParser` uses `smalot/pdfparser` first and falls back to Gemini multimodal extraction for scanned/empty PDFs. Images extract `alt_text` into `meta` and only populate `raw_text` with clearly visible text.
+- **Blocked Social / Google Links**: `IngestSourceJob` marks login-walled or thin social pages as `blocked` (or `partial` for Google listings) and opens a `blocked_source` question instead of crashing or fabricating content.
