@@ -64,16 +64,32 @@
                             <span class="ml-2 font-medium text-slate-800">
                                 {{ $source->url ?? ($source->meta['original_name'] ?? $source->meta['label'] ?? $source->path ?? 'Text input') }}
                             </span>
+                            @if (!empty($source->meta['reason']) || !empty($source->meta['error']))
+                                <p class="mt-1 text-xs text-rose-600">{{ $source->meta['reason'] ?? $source->meta['error'] }}</p>
+                            @endif
+                            @if (!empty($source->meta['extraction_error']))
+                                <p class="mt-1 text-xs text-rose-600">Extraction error: {{ $source->meta['extraction_error'] }}</p>
+                            @endif
                         </div>
-                        <span class="rounded-full px-2.5 py-0.5 text-xs font-medium capitalize
-                            {{ match($source->fetch_status) {
-                                'ok' => 'bg-emerald-50 text-emerald-700',
-                                'blocked', 'failed' => 'bg-rose-50 text-rose-700',
-                                'partial' => 'bg-amber-50 text-amber-700',
-                                default => 'bg-slate-100 text-slate-700',
-                            } }}">
-                            {{ $source->fetch_status }}
-                        </span>
+                        <div class="flex items-center gap-2">
+                            @if (!empty($source->meta['extraction_error']))
+                                <form method="POST" action="{{ route('businesses.sources.extract', [$business, $source]) }}">
+                                    @csrf
+                                    <button type="submit" class="rounded border border-indigo-300 bg-indigo-50 px-2.5 py-0.5 text-xs font-medium text-indigo-700 hover:bg-indigo-100">
+                                        Retry Extraction
+                                    </button>
+                                </form>
+                            @endif
+                            <span class="rounded-full px-2.5 py-0.5 text-xs font-medium capitalize
+                                {{ match($source->fetch_status) {
+                                    'ok' => 'bg-emerald-50 text-emerald-700',
+                                    'blocked', 'failed' => 'bg-rose-50 text-rose-700',
+                                    'partial' => 'bg-amber-50 text-amber-700',
+                                    default => 'bg-slate-100 text-slate-700',
+                                } }}">
+                                {{ $source->fetch_status }}
+                            </span>
+                        </div>
                     </li>
                 @endforeach
             </ul>

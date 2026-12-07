@@ -26,8 +26,12 @@ Route::middleware('auth')->group(function () {
     Route::post('/businesses', [BusinessController::class, 'store'])->name('businesses.store');
     Route::get('/businesses/{business}', [BusinessController::class, 'show'])->name('businesses.show');
     Route::get('/businesses/{business}/status', [BusinessController::class, 'status'])->name('businesses.status');
-    Route::post('/businesses/{business}/sources', [BusinessController::class, 'addSources'])->name('businesses.sources.store');
-    Route::post('/businesses/{business}/sources/{source}/extract', [BusinessController::class, 'retryExtraction'])->name('businesses.sources.extract');
+    Route::post('/businesses/{business}/sources', [BusinessController::class, 'addSources'])
+        ->middleware('throttle:20,1')
+        ->name('businesses.sources.store');
+    Route::post('/businesses/{business}/sources/{source}/extract', [BusinessController::class, 'retryExtraction'])
+        ->middleware('throttle:20,1')
+        ->name('businesses.sources.extract');
     Route::get('/businesses/{business}/facts', [FactSheetController::class, 'show'])->name('businesses.facts');
     Route::post('/businesses/{business}/facts', [FactSheetController::class, 'storeFact'])->name('businesses.facts.store');
     Route::patch('/businesses/{business}/facts/{fact}', [FactSheetController::class, 'updateFactStatus'])->name('businesses.facts.update');

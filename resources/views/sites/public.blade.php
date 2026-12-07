@@ -13,7 +13,9 @@
         default => 'bg-indigo-50 text-indigo-700',
     };
     $hero = $visibleSections->firstWhere('type', 'hero');
-    $metaDescription = $hero?->content['subheading'] ?: $hero?->content['body'] ?: "{$site->business->name} in {$site->business->city}";
+    $metaDescription = ($hero?->content['subheading'] ?? null)
+        ?: ($hero?->content['body'] ?? null)
+        ?: "{$site->business->name} in {$site->business->city}";
 @endphp
 <!DOCTYPE html>
 <html lang="en">

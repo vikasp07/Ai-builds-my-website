@@ -49,3 +49,8 @@
 - **Done**: Added `PublicSiteController` (`/s/{slug}`), `SiteController::updateSettings`/`publish`/`unpublish`, `sites/public.blade.php` (SEO, OG tags, theme palettes, gallery support), and settings/publish controls in `sites/edit.blade.php`.
 - **Tested**: `PublishSiteTest` (draft 404, publish 200 with SEO/visible sections, unpublish 404, slug & palette updates).
 - **Known issues**: None.
+
+## Branch 11: `feature/tests-and-hardening`
+- **Done**: Surfaced source fetch/extraction errors with Retry Extraction button in `businesses/show.blade.php`, added rate limiting on source/extraction endpoints, rebuilt Vite assets, and added `HardeningAndEdgeCasesTest`.
+- **Tested**: `HardeningAndEdgeCasesTest` (XSS escaping, re-ingestion conflict detection, extraction error UI + retry dispatch, 429 rate-limit enforcement).
+- **Known issues**: None.
