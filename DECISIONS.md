@@ -38,3 +38,6 @@
 ## Branch 9: `feature/editor-and-regenerate`
 - **Structured Content Editing**: Sections store structured JSON (`heading`, `subheading`, `body`, `items`, `cta_text`) rendered by Blade rather than raw HTML, preventing XSS while keeping inline editing simple.
 - **Version Snapshots**: Every edit, reorder, section regeneration, and restore writes a `SiteVersion` snapshot so users can undo back to any prior state.
+
+## Branch 10: `feature/publish`
+- **Server-Rendered Public Sites**: `/s/{slug}` renders pure Blade + Tailwind (`sites/public.blade.php`) with escaped output, SEO `<title>`/`<meta description>`/`og:*` tags, and theme palette switching (`indigo`, `emerald`, `amber`, `slate`). Draft sites return 404.

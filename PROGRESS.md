@@ -44,3 +44,8 @@
 - **Done**: Added `SiteGenerator::regenerateSection()` (respecting `locked` + optional user instruction + post-generation validation), `SiteController` editor/update/move/regenerate/restore endpoints, `sites/edit.blade.php` UI with version history.
 - **Tested**: `EditorAndRegenerateTest` (inline edit + version creation, locked section guard, unlocked section regenerate with instruction, version restore).
 - **Known issues**: None.
+
+## Branch 10: `feature/publish`
+- **Done**: Added `PublicSiteController` (`/s/{slug}`), `SiteController::updateSettings`/`publish`/`unpublish`, `sites/public.blade.php` (SEO, OG tags, theme palettes, gallery support), and settings/publish controls in `sites/edit.blade.php`.
+- **Tested**: `PublishSiteTest` (draft 404, publish 200 with SEO/visible sections, unpublish 404, slug & palette updates).
+- **Known issues**: None.
