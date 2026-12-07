@@ -1,0 +1,191 @@
+@extends('layouts.app')
+
+@section('title', 'Fact Sheet — '.$business->name)
+
+@section('content')
+<div class="space-y-8">
+    <div class="flex flex-wrap items-center justify-between gap-4">
+        <div>
+            <a href="{{ route('businesses.show', $business) }}" class="text-sm text-slate-600 hover:text-indigo-600">&larr; Back to {{ $business->name }}</a>
+            <h1 class="mt-1 text-2xl font-bold text-slate-900">Fact Sheet &amp; Review</h1>
+            <p class="text-sm text-slate-600">
+                Every claim on your website comes strictly from confirmed facts below. Resolve any open conflicts or disambiguation questions before generating.
+            </p>
+        </div>
+
+        <div>
+            @if ($blockingCount > 0)
+                <span class="inline-flex items-center rounded-lg border border-amber-300 bg-amber-50 px-4 py-2 text-sm font-medium text-amber-800">
+                    Resolve {{ $blockingCount }} blocking question(s) before generating
+                </span>
+            @else
+                <span class="inline-flex items-center rounded-lg border border-emerald-300 bg-emerald-50 px-4 py-2 text-sm font-medium text-emerald-800">
+                    Ready for Site Generation
+                </span>
+            @endif
+        </div>
+    </div>
+
+    @if ($openQuestions->isNotEmpty())
+        <section class="space-y-4">
+            <h2 class="text-lg font-semibold text-slate-900">Open Questions ({{ $openQuestions->count() }})</h2>
+
+            @foreach ($openQuestions as $question)
+                <div class="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="rounded-full px-2.5 py-0.5 text-xs font-semibold uppercase
+                            {{ match($question->type) {
+                                'disambiguation', 'conflict' => 'bg-rose-50 text-rose-700',
+                                'blocked_source' => 'bg-amber-50 text-amber-700',
+                                default => 'bg-indigo-50 text-indigo-700',
+                            } }}">
+                            {{ str_replace('_', ' ', $question->type) }}
+                        </span>
+                    </div>
+
+                    <p class="mt-2 font-medium text-slate-900">{{ $question->payload['prompt'] ?? 'Please provide details:' }}</p>
+
+                    <form method="POST" action="{{ route('businesses.questions.answer', [$business, $question]) }}" class="mt-4 space-y-3">
+                        @csrf
+
+                        @if ($question->type === 'disambiguation')
+                            <div class="space-y-2">
+                                @foreach ($question->payload['candidates'] ?? [] as $idx => $candidate)
+                                    <label class="flex items-start gap-3 rounded-lg border border-slate-200 p-3 hover:bg-slate-50">
+                                        <input type="radio" name="choice" value="{{ $idx }}" required class="mt-1">
+                                        <div class="text-sm">
+                                            <div class="font-semibold text-slate-900">{{ $candidate['name'] ?? 'Candidate' }}</div>
+                                            @if (!empty($candidate['address']))
+                                                <div class="text-slate-600">{{ $candidate['address'] }}</div>
+                                            @endif
+                                            @if (!empty($candidate['url']))
+                                                <div class="text-xs text-indigo-600">{{ $candidate['url'] }}</div>
+                                            @endif
+                                            @if (!empty($candidate['snippet']))
+                                                <div class="mt-1 text-xs text-slate-500">{{ $candidate['snippet'] }}</div>
+                                            @endif
+                                        </div>
+                                    </label>
+                                @endforeach
+                                <label class="flex items-center gap-3 rounded-lg border border-slate-200 p-3 hover:bg-slate-50">
+                                    <input type="radio" name="choice" value="none" required>
+                                    <span class="text-sm font-medium text-slate-700">None of these — use only my uploaded sources</span>
+                                </label>
+                            </div>
+                        @elseif ($question->type === 'conflict')
+                            <div class="space-y-2" x-data="{ mode: '' }">
+                                @foreach ($question->payload['options'] ?? [] as $option)
+                                    <label class="flex items-start gap-3 rounded-lg border border-slate-200 p-3 hover:bg-slate-50">
+                                        <input type="radio" name="resolution" value="fact:{{ $option['fact_id'] }}" x-model="mode" required class="mt-1">
+                                        <div class="text-sm">
+                                            <div class="font-semibold text-slate-900">{{ $option['value'] }}</div>
+                                            <div class="text-xs text-slate-500">
+                                                Source: {{ $option['source_label'] }}
+                                                @if (!empty($option['snippet'])) &middot; "{{ $option['snippet'] }}" @endif
+                                            </div>
+                                        </div>
+                                    </label>
+                                @endforeach
+                                <label class="flex items-center gap-3 rounded-lg border border-slate-200 p-3 hover:bg-slate-50">
+                                    <input type="radio" name="resolution" value="keep_both" x-model="mode" required>
+                                    <span class="text-sm text-slate-700">Keep both values</span>
+                                </label>
+                                <label class="flex items-center gap-3 rounded-lg border border-slate-200 p-3 hover:bg-slate-50">
+                                    <input type="radio" name="resolution" value="custom" x-model="mode" required>
+                                    <span class="text-sm text-slate-700">Enter the correct value manually</span>
+                                </label>
+                                <input x-show="mode === 'custom'" type="text" name="custom_value" placeholder="Enter correct value..."
+                                       class="mt-2 block w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                            </div>
+                        @elseif ($question->type === 'blocked_source')
+                            <textarea name="pasted_text" rows="3" required placeholder="Paste bio, hours, phone, or services from that page..."
+                                      class="block w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"></textarea>
+                        @else
+                            <input type="text" name="value" required placeholder="Type your answer..."
+                                   class="block w-full rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                        @endif
+
+                        <button type="submit" class="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700">
+                            Save Answer
+                        </button>
+                    </form>
+                </div>
+            @endforeach
+        </section>
+    @endif
+
+    <section class="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
+        <h2 class="text-lg font-semibold text-slate-900">Extracted &amp; Confirmed Facts ({{ $business->facts->count() }})</h2>
+
+        @if ($business->facts->isEmpty())
+            <p class="mt-3 text-sm text-slate-500">No facts extracted yet.</p>
+        @else
+            <div class="mt-4 overflow-x-auto">
+                <table class="min-w-full divide-y divide-slate-200 text-sm">
+                    <thead>
+                        <tr class="text-left text-xs font-semibold uppercase text-slate-500">
+                            <th class="py-2 pr-4">Key</th>
+                            <th class="py-2 pr-4">Value</th>
+                            <th class="py-2 pr-4">Provenance / Quote</th>
+                            <th class="py-2 pr-4">Status</th>
+                            <th class="py-2">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100">
+                        @foreach ($business->facts as $fact)
+                            <tr>
+                                <td class="py-3 pr-4 font-medium text-slate-800">{{ $fact->key }}</td>
+                                <td class="py-3 pr-4 text-slate-700">{{ $fact->value['value'] ?? json_encode($fact->value) }}</td>
+                                <td class="py-3 pr-4 text-xs text-slate-500">
+                                    {{ $fact->source?->url ?? ($fact->source?->meta['original_name'] ?? $fact->source?->type ?? 'Owner') }}
+                                    @if ($fact->snippet)
+                                        <div class="italic text-slate-400">"{{ $fact->snippet }}"</div>
+                                    @endif
+                                </td>
+                                <td class="py-3 pr-4">
+                                    <span class="rounded-full px-2 py-0.5 text-xs font-medium capitalize
+                                        {{ match($fact->status) {
+                                            'confirmed', 'user_provided' => 'bg-emerald-50 text-emerald-700',
+                                            'conflict' => 'bg-rose-50 text-rose-700',
+                                            'rejected' => 'bg-slate-200 text-slate-500',
+                                            default => 'bg-amber-50 text-amber-700',
+                                        } }}">
+                                        {{ str_replace('_', ' ', $fact->status) }}
+                                    </span>
+                                </td>
+                                <td class="py-3">
+                                    <div class="flex gap-2">
+                                        <form method="POST" action="{{ route('businesses.facts.update', [$business, $fact]) }}">
+                                            @csrf
+                                            @method('PATCH')
+                                            <input type="hidden" name="status" value="confirmed">
+                                            <button type="submit" class="text-xs font-medium text-emerald-700 hover:underline">Confirm</button>
+                                        </form>
+                                        <form method="POST" action="{{ route('businesses.facts.update', [$business, $fact]) }}">
+                                            @csrf
+                                            @method('PATCH')
+                                            <input type="hidden" name="status" value="rejected">
+                                            <button type="submit" class="text-xs font-medium text-rose-700 hover:underline">Reject</button>
+                                        </form>
+                                    </div>
+                                </td>
+                            </tr>
+                        @endforeach
+                    </tbody>
+                </table>
+            </div>
+        @endif
+
+        <form method="POST" action="{{ route('businesses.facts.store', $business) }}" class="mt-6 grid gap-3 border-t border-slate-200 pt-4 sm:grid-cols-3">
+            @csrf
+            <input type="text" name="key" required placeholder="Fact key (e.g. hours, email)"
+                   class="rounded-lg border border-slate-300 px-3 py-2 text-sm">
+            <input type="text" name="value" required placeholder="Fact value"
+                   class="rounded-lg border border-slate-300 px-3 py-2 text-sm">
+            <button type="submit" class="rounded-lg bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-800">
+                + Add Confirmed Fact
+            </button>
+        </form>
+    </section>
+</div>
+@endsection

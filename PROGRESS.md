@@ -29,3 +29,8 @@
 - **Done**: Built `FactExtractor` (strict JSON schema + snippet enforcement + deduplication), `ExtractFactsJob` (with graceful `extraction_error` recording), wired extraction dispatch into `BusinessController`, `IngestSourceJob`, and `RunWebSearchJob`, and added retry extraction endpoint.
 - **Tested**: `FactExtractionTest` (snippet provenance enforcement, deduplication on re-run, readable AI rate-limit error handling).
 - **Known issues**: None.
+
+## Branch 7: `feature/disambiguation-and-conflicts`
+- **Done**: Built `FactReconciler` (conflict detection, missing-info detection, auto-resolution), `FactSheetController` (disambiguation candidate picking, conflict resolution with keep-both/custom value, blocked-source manual paste, manual fact creation/confirm/reject), and `businesses/facts.blade.php` Fact Sheet UI.
+- **Tested**: `DisambiguationAndConflictsTest` (conflict detection + resolution, missing-info detection, disambiguation candidate picking, blocked-source manual paste).
+- **Known issues**: None.

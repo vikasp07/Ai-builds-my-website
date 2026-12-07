@@ -9,6 +9,7 @@ use App\Models\Business;
 use App\Models\Fact;
 use App\Models\Source;
 use App\Services\Facts\FactExtractor;
+use App\Services\Facts\FactReconciler;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Mockery;
 use Tests\TestCase;
@@ -99,7 +100,7 @@ class FactExtractionTest extends TestCase
             'raw_text' => 'Some valid business text.',
         ]);
 
-        (new ExtractFactsJob($source->id))->handle(app(FactExtractor::class));
+        (new ExtractFactsJob($source->id))->handle(app(FactExtractor::class), app(FactReconciler::class));
 
         $this->assertStringContainsString('rate limit', $source->fresh()->meta['extraction_error'] ?? '');
     }

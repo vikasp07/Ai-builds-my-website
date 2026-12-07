@@ -50,4 +50,12 @@ class Business extends Model
     {
         return $this->hasOne(Site::class);
     }
+
+    public function hasBlockingQuestions(): bool
+    {
+        return $this->questions()
+            ->where('status', Question::STATUS_OPEN)
+            ->whereIn('type', [Question::TYPE_DISAMBIGUATION, Question::TYPE_CONFLICT])
+            ->exists();
+    }
 }

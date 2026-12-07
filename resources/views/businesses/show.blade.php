@@ -10,6 +10,12 @@
             <h1 class="mt-1 text-2xl font-bold text-slate-900">{{ $business->name }}</h1>
             <p class="text-sm text-slate-600">{{ $business->city }} &middot; Status: <span class="font-medium capitalize">{{ str_replace('_', ' ', $business->status) }}</span></p>
         </div>
+        <div class="flex items-center gap-3">
+            <a href="{{ route('businesses.facts', $business) }}"
+               class="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-indigo-700">
+                Fact Sheet &amp; Questions ({{ $business->questions->where('status', 'open')->count() }} open)
+            </a>
+        </div>
     </div>
 
     @if ($business->status === 'ingesting' || $business->sources->contains('fetch_status', 'pending'))
