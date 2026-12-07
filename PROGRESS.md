@@ -9,3 +9,8 @@
 - **Done**: Created 7 migrations (`businesses`, `sources`, `facts`, `questions`, `sites`, `site_sections`, `site_versions`), 7 Eloquent models with relationships/casts/constants, factories for all 7 models, and `DatabaseSeeder` demo data.
 - **Tested**: `DataModelTest` (relationships, JSON casts, `DatabaseSeeder`) and `php artisan migrate`.
 - **Known issues**: None.
+
+## Branch 3: `feature/intake-form`
+- **Done**: Built `StoreBusinessRequest`, `AddSourcesRequest`, `SourceRegistrar`, `BusinessController`, updated `DashboardController`, added `businesses/create.blade.php` (Alpine dynamic links + file uploads) and `businesses/show.blade.php` (sources list + add more sources).
+- **Tested**: `IntakeFormTest` (multi-source intake, file storage with random names, invalid MIME/URL rejection, authorization check).
+- **Known issues**: None.
