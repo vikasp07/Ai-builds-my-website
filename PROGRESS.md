@@ -14,3 +14,8 @@
 - **Done**: Built `StoreBusinessRequest`, `AddSourcesRequest`, `SourceRegistrar`, `BusinessController`, updated `DashboardController`, added `businesses/create.blade.php` (Alpine dynamic links + file uploads) and `businesses/show.blade.php` (sources list + add more sources).
 - **Tested**: `IntakeFormTest` (multi-source intake, file storage with random names, invalid MIME/URL rejection, authorization check).
 - **Known issues**: None.
+
+## Branch 4: `feature/ai-client-and-search`
+- **Done**: Added `config/ai.php`, `AiClient` & `SearchProvider` contracts, `GeminiClient` (structured JSON + 1 repair retry + rate-limit error handling + multimodal inline attachments), `GeminiGroundingSearchProvider`, `NullSearchProvider`, `SearchResult` DTO, `AiException`, and service bindings.
+- **Tested**: `AiClientAndSearchTest` (6 tests with `Http::fake()` covering structured JSON, repair retry, double-failure exception, 429 rate limit, grounding search, and null search).
+- **Known issues**: None.
