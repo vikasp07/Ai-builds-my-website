@@ -15,6 +15,12 @@
                class="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-indigo-700">
                 Fact Sheet &amp; Questions ({{ $business->questions->where('status', 'open')->count() }} open)
             </a>
+            @if ($business->site)
+                <a href="{{ route('businesses.site.edit', $business) }}"
+                   class="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50">
+                    Open Site Editor
+                </a>
+            @endif
         </div>
     </div>
 

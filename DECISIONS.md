@@ -34,3 +34,7 @@
 ## Branch 8: `feature/site-generation`
 - **Confirmed-Facts-Only Generation**: `SiteGenerator` serializes only `confirmed` and `user_provided` facts to Gemini, explicitly forbids testimonials unless real `testimonials` facts exist, and preserves `locked` sections on regeneration.
 - **Post-Generation Validator**: `PostGenerationValidator` scans generated copy for emails, URLs, phone numbers, prices, and 4-digit years/"X years" claims, verifying each against the confirmed-fact corpus. Failed sections trigger one automatic repair pass; remaining violations are logged and surfaced via `_validation_warnings`.
+
+## Branch 9: `feature/editor-and-regenerate`
+- **Structured Content Editing**: Sections store structured JSON (`heading`, `subheading`, `body`, `items`, `cta_text`) rendered by Blade rather than raw HTML, preventing XSS while keeping inline editing simple.
+- **Version Snapshots**: Every edit, reorder, section regeneration, and restore writes a `SiteVersion` snapshot so users can undo back to any prior state.

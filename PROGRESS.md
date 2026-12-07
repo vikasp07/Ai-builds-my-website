@@ -39,3 +39,8 @@
 - **Done**: Built `PostGenerationValidator`, `ValidationResult`, `SiteGenerator`, `GenerateSiteJob`, `SiteController@generate` (rate-limited), and wired "Generate Website" into `businesses/facts.blade.php`.
 - **Tested**: `SiteGenerationTest` (validator catches hallucinated phone/email/price/year, blocking questions prevent generation, only confirmed facts sent to AI, site + sections + version created).
 - **Known issues**: None.
+
+## Branch 9: `feature/editor-and-regenerate`
+- **Done**: Added `SiteGenerator::regenerateSection()` (respecting `locked` + optional user instruction + post-generation validation), `SiteController` editor/update/move/regenerate/restore endpoints, `sites/edit.blade.php` UI with version history.
+- **Tested**: `EditorAndRegenerateTest` (inline edit + version creation, locked section guard, unlocked section regenerate with instruction, version restore).
+- **Known issues**: None.

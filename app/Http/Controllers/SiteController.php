@@ -4,9 +4,14 @@ namespace App\Http\Controllers;
 
 use App\Exceptions\AiException;
 use App\Models\Business;
+use App\Models\SiteSection;
+use App\Models\SiteVersion;
 use App\Services\Generation\SiteGenerator;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
+use Illuminate\View\View;
 
 class SiteController extends Controller
 {
@@ -24,12 +29,157 @@ class SiteController extends Controller
             $generator->generate($business);
 
             return redirect()
-                ->route('businesses.show', $business)
+                ->route('businesses.site.edit', $business)
                 ->with('status', 'Website generated! Every section was checked against your confirmed facts.');
         } catch (AiException $e) {
             return redirect()
                 ->route('businesses.facts', $business)
                 ->with('error', $e->getMessage());
         }
+    }
+
+    public function edit(Business $business): View
+    {
+        abort_unless($business->user_id === Auth::id(), 403);
+
+        $site = $business->site()->with(['sections', 'versions'])->firstOrFail();
+
+        return view('sites.edit', compact('business', 'site'));
+    }
+
+    public function updateSection(Request $request, Business $business, SiteSection $section): RedirectResponse
+    {
+        $site = $business->site;
+        abort_unless($business->user_id === Auth::id() && $site && $section->site_id === $site->id, 403);
+
+        $validated = $request->validate([
+            'heading' => ['nullable', 'string', 'max:250'],
+            'subheading' => ['nullable', 'string', 'max:400'],
+            'body' => ['nullable', 'string', 'max:5000'],
+            'items_text' => ['nullable', 'string', 'max:5000'],
+            'cta_text' => ['nullable', 'string', 'max:120'],
+            'visible' => ['nullable', 'boolean'],
+            'locked' => ['nullable', 'boolean'],
+        ]);
+
+        $items = array_values(array_filter(
+            array_map('trim', preg_split('/\r\n|\r|\n/', (string) ($validated['items_text'] ?? '')) ?: []),
+            fn (string $line) => $line !== ''
+        ));
+
+        DB::transaction(function () use ($site, $section, $validated, $items, $request): void {
+            $section->update([
+                'content' => [
+                    'heading' => (string) ($validated['heading'] ?? ''),
+                    'subheading' => (string) ($validated['subheading'] ?? ''),
+                    'body' => (string) ($validated['body'] ?? ''),
+                    'items' => $items,
+                    'cta_text' => (string) ($validated['cta_text'] ?? ''),
+                ],
+                'visible' => $request->boolean('visible'),
+                'locked' => $request->boolean('locked'),
+            ]);
+
+            $site->load('sections');
+            $site->versions()->create([
+                'snapshot' => ['sections' => $site->sections->toArray()],
+                'reason' => "Edited {$section->type} section",
+            ]);
+        });
+
+        return redirect()
+            ->route('businesses.site.edit', $business)
+            ->with('status', ucfirst($section->type).' section saved.');
+    }
+
+    public function moveSection(Request $request, Business $business, SiteSection $section): RedirectResponse
+    {
+        $site = $business->site;
+        abort_unless($business->user_id === Auth::id() && $site && $section->site_id === $site->id, 403);
+
+        $direction = $request->validate(['direction' => ['required', 'in:up,down']])['direction'];
+        $sections = $site->sections()->get()->values();
+        $index = $sections->search(fn (SiteSection $s) => $s->id === $section->id);
+
+        if ($index !== false) {
+            $swapIndex = $direction === 'up' ? $index - 1 : $index + 1;
+            if (isset($sections[$swapIndex])) {
+                $other = $sections[$swapIndex];
+                $pos = $section->position;
+                $section->update(['position' => $other->position]);
+                $other->update(['position' => $pos]);
+
+                $site->load('sections');
+                $site->versions()->create([
+                    'snapshot' => ['sections' => $site->sections->toArray()],
+                    'reason' => "Reordered {$section->type} section",
+                ]);
+            }
+        }
+
+        return redirect()->route('businesses.site.edit', $business);
+    }
+
+    public function regenerateSection(
+        Request $request,
+        Business $business,
+        SiteSection $section,
+        SiteGenerator $generator,
+    ): RedirectResponse {
+        $site = $business->site;
+        abort_unless($business->user_id === Auth::id() && $site && $section->site_id === $site->id, 403);
+
+        if ($section->locked) {
+            return redirect()
+                ->route('businesses.site.edit', $business)
+                ->with('error', 'Unlock this section before regenerating it.');
+        }
+
+        $validated = $request->validate([
+            'instruction' => ['nullable', 'string', 'max:300'],
+        ]);
+
+        try {
+            $generator->regenerateSection($section, $validated['instruction'] ?? null);
+
+            return redirect()
+                ->route('businesses.site.edit', $business)
+                ->with('status', ucfirst($section->type).' section regenerated.');
+        } catch (AiException $e) {
+            return redirect()
+                ->route('businesses.site.edit', $business)
+                ->with('error', $e->getMessage());
+        }
+    }
+
+    public function restoreVersion(Business $business, SiteVersion $version): RedirectResponse
+    {
+        $site = $business->site;
+        abort_unless($business->user_id === Auth::id() && $site && $version->site_id === $site->id, 403);
+
+        DB::transaction(function () use ($site, $version): void {
+            $site->sections()->delete();
+
+            foreach ($version->snapshot['sections'] ?? [] as $row) {
+                $site->sections()->create([
+                    'type' => $row['type'],
+                    'content' => $row['content'] ?? [],
+                    'fact_ids' => $row['fact_ids'] ?? [],
+                    'position' => (int) ($row['position'] ?? 1),
+                    'locked' => (bool) ($row['locked'] ?? false),
+                    'visible' => (bool) ($row['visible'] ?? true),
+                ]);
+            }
+
+            $site->load('sections');
+            $site->versions()->create([
+                'snapshot' => ['sections' => $site->sections->toArray()],
+                'reason' => "Restored version #{$version->id}",
+            ]);
+        });
+
+        return redirect()
+            ->route('businesses.site.edit', $business)
+            ->with('status', "Restored version #{$version->id}.");
     }
 }
