@@ -108,7 +108,7 @@ class SiteGenerationTest extends TestCase
 
         $this->actingAs($user)
             ->post(route('businesses.generate', $business))
-            ->assertRedirect(route('businesses.show', $business));
+            ->assertRedirect(route('businesses.site.edit', $business));
 
         $site = Site::where('business_id', $business->id)->firstOrFail();
         $this->assertEquals('sunrise-bakery-austin', $site->slug);

@@ -34,4 +34,11 @@ Route::middleware('auth')->group(function () {
     Route::post('/businesses/{business}/generate', [SiteController::class, 'generate'])
         ->middleware('throttle:10,1')
         ->name('businesses.generate');
+    Route::get('/businesses/{business}/site/edit', [SiteController::class, 'edit'])->name('businesses.site.edit');
+    Route::patch('/businesses/{business}/site/sections/{section}', [SiteController::class, 'updateSection'])->name('businesses.site.sections.update');
+    Route::post('/businesses/{business}/site/sections/{section}/move', [SiteController::class, 'moveSection'])->name('businesses.site.sections.move');
+    Route::post('/businesses/{business}/site/sections/{section}/regenerate', [SiteController::class, 'regenerateSection'])
+        ->middleware('throttle:15,1')
+        ->name('businesses.site.sections.regenerate');
+    Route::post('/businesses/{business}/site/versions/{version}/restore', [SiteController::class, 'restoreVersion'])->name('businesses.site.versions.restore');
 });

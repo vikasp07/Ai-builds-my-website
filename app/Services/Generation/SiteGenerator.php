@@ -107,6 +107,56 @@ class SiteGenerator
         });
     }
 
+    public function regenerateSection(SiteSection $section, ?string $instruction = null): SiteSection
+    {
+        if ($section->locked) {
+            throw new RuntimeException('This section is locked and cannot be regenerated.');
+        }
+
+        $site = $section->site()->with('business')->firstOrFail();
+        $business = $site->business;
+
+        $confirmedFacts = $business->facts()
+            ->whereIn('status', [Fact::STATUS_CONFIRMED, Fact::STATUS_USER_PROVIDED])
+            ->get();
+
+        $factsPayload = $confirmedFacts->map(fn (Fact $f) => [
+            'id' => $f->id,
+            'key' => $f->key,
+            'value' => $f->value['value'] ?? $f->value,
+        ])->values()->all();
+
+        $instructionLine = filled($instruction)
+            ? "User style instruction: {$instruction}\n"
+            : '';
+
+        $systemPrompt = 'Regenerate ONLY the requested website section using strictly the confirmed facts provided. NEVER invent numbers, prices, contact info, years, awards, or claims.';
+        $userPrompt = "Section type: {$section->type}\n{$instructionLine}Current content: ".json_encode($section->content)."\nConfirmed facts: ".json_encode($factsPayload);
+
+        $response = $this->aiClient->generateJson($systemPrompt, $userPrompt, $this->singleSectionSchema());
+        $content = $this->normalizeSectionContent($response);
+        $validation = $this->validator->validate($content, $confirmedFacts, $section->type);
+
+        if (! $validation->passed) {
+            $content = $this->attemptSectionRepair($section->type, $content, $validation->violations, $confirmedFacts);
+        }
+
+        return DB::transaction(function () use ($site, $section, $response, $content): SiteSection {
+            $section->update([
+                'content' => $content,
+                'fact_ids' => array_values(array_map('intval', $response['fact_ids'] ?? $section->fact_ids ?? [])),
+            ]);
+
+            $site->load('sections');
+            $site->versions()->create([
+                'snapshot' => ['sections' => $site->sections->toArray()],
+                'reason' => "Regenerated {$section->type} section",
+            ]);
+
+            return $section->fresh();
+        });
+    }
+
     /**
      * @param  array<string, mixed>  $content
      * @param  array<int, string>  $violations
