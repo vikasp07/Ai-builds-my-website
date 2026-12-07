@@ -45,3 +45,20 @@
 ## Branch 11: `feature/tests-and-hardening`
 - **Rate Limiting**: Applied `throttle:10,1` on full-site generation, `throttle:15,1` on section regeneration, and `throttle:20,1` on source additions and extraction retries.
 - **Error Visibility**: Source fetch errors, blocked-source reasons, and AI extraction errors are surfaced inline on `businesses/show.blade.php` with one-click retry.
+
+## Branch 12: `feature/docs` & Self-Audit
+
+### Golden Rule & Edge-Case Verification
+- **Never invent facts**: Enforced at extraction (`FactExtractor` rejects facts without a `snippet`), reconciliation (`FactReconciler` flags conflicts & missing info), generation (`SiteGenerator` only sends `confirmed` / `user_provided` facts), and post-generation (`PostGenerationValidator` scans phones, emails, URLs, prices, and years).
+- **Several businesses with the same name**: `RunWebSearchJob` creates a `disambiguation` question; `FactSheetController` lets the user pick a candidate or "None of these".
+- **Sources that disagree**: `FactReconciler` marks conflicting facts and opens a `conflict` question with source provenance; `SiteGenerator` blocks until resolved.
+- **Social sites that block scraping**: `LinkFetcher` detects 401/403/429, login-wall redirects/text, and thin social responses, setting `fetch_status = blocked` and opening a `blocked_source` question.
+- **Scanned/empty PDFs, huge files, unsupported types, broken links, timeouts**: `StoreBusinessRequest` validates MIME/extension and 10 MB limit; `FileParser` falls back to Gemini multimodal for scanned PDFs; `LinkFetcher` enforces `SsrfGuard`, timeouts, and byte limits without crashing.
+- **AI invalid JSON & rate limits**: `GeminiClient` retries once with a repair prompt and maps 429/errors to readable `AiException` messages.
+- **Re-running ingestion**: `FactExtractor` deduplicates identical `(business_id, source_id, key, value)` facts and `FactReconciler` re-runs conflict detection.
+
+### What I Cut / What's Next
+- **Local `.env` vs MySQL**: Local `.env` in this workspace came configured with `DB_CONNECTION=sqlite` and no `GEMINI_API_KEY` set; `.env.example` and `README.md` document MySQL and Gemini setup, and all 41 automated tests pass with mocked AI.
+- **Live Gemini Smoke Test**: Not executed because `GEMINI_API_KEY` is not populated in the local `.env`. Once added, run `php artisan queue:work` and create a business to verify live REST calls.
+- **Async Site Generation UI**: `GenerateSiteJob` exists for queued generation, while `SiteController::generate` runs synchronously for immediate feedback in the UI; switching to queued dispatch with polling is a one-line change for high-traffic production.
+- **GitHub Remote**: Local Git repository was initialized on `main` with all 12 branches merged cleanly (`--no-ff`); no remote was configured in the workspace to push to.

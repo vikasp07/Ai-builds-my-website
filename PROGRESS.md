@@ -54,3 +54,8 @@
 - **Done**: Surfaced source fetch/extraction errors with Retry Extraction button in `businesses/show.blade.php`, added rate limiting on source/extraction endpoints, rebuilt Vite assets, and added `HardeningAndEdgeCasesTest`.
 - **Tested**: `HardeningAndEdgeCasesTest` (XSS escaping, re-ingestion conflict detection, extraction error UI + retry dispatch, 429 rate-limit enforcement).
 - **Known issues**: None.
+
+## Branch 12: `feature/docs`
+- **Done**: Wrote final `README.md` (architecture diagram, fresh-machine setup, Gemini key guide, env table, demo steps), completed self-audit and "What I cut / what's next" in `DECISIONS.md`.
+- **Tested**: Full suite (`41` tests, `154` assertions passing) + `npm run build` + `git status` secret check.
+- **Known issues**: Local `.env` has no `GEMINI_API_KEY` set, so live Gemini API smoke test was not run.
