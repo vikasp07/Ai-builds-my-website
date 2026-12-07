@@ -5,6 +5,7 @@ namespace App\Jobs;
 use App\Exceptions\AiException;
 use App\Models\Source;
 use App\Services\Facts\FactExtractor;
+use App\Services\Facts\FactReconciler;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 
@@ -18,7 +19,7 @@ class ExtractFactsJob implements ShouldQueue
         public readonly int $sourceId,
     ) {}
 
-    public function handle(FactExtractor $extractor): void
+    public function handle(FactExtractor $extractor, FactReconciler $reconciler): void
     {
         $source = Source::with('business')->find($this->sourceId);
         if (! $source || trim((string) $source->raw_text) === '') {
@@ -31,6 +32,8 @@ class ExtractFactsJob implements ShouldQueue
             $meta = $source->meta ?? [];
             unset($meta['extraction_error']);
             $source->update(['meta' => $meta]);
+
+            $reconciler->reconcile($source->business);
         } catch (AiException $e) {
             $meta = $source->meta ?? [];
             $meta['extraction_error'] = $e->getMessage();

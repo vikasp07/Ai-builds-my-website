@@ -3,6 +3,7 @@
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\BusinessController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\FactSheetController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
@@ -25,4 +26,8 @@ Route::middleware('auth')->group(function () {
     Route::get('/businesses/{business}/status', [BusinessController::class, 'status'])->name('businesses.status');
     Route::post('/businesses/{business}/sources', [BusinessController::class, 'addSources'])->name('businesses.sources.store');
     Route::post('/businesses/{business}/sources/{source}/extract', [BusinessController::class, 'retryExtraction'])->name('businesses.sources.extract');
+    Route::get('/businesses/{business}/facts', [FactSheetController::class, 'show'])->name('businesses.facts');
+    Route::post('/businesses/{business}/facts', [FactSheetController::class, 'storeFact'])->name('businesses.facts.store');
+    Route::patch('/businesses/{business}/facts/{fact}', [FactSheetController::class, 'updateFactStatus'])->name('businesses.facts.update');
+    Route::post('/businesses/{business}/questions/{question}/answer', [FactSheetController::class, 'answerQuestion'])->name('businesses.questions.answer');
 });

@@ -26,3 +26,7 @@
 ## Branch 6: `feature/fact-extraction`
 - **Snippet Requirement**: `FactExtractor` enforces the Golden Rule by discarding any AI-extracted fact that lacks a non-empty supporting `snippet` quote.
 - **Idempotent Re-ingestion**: Duplicate `(business_id, source_id, key, value)` facts are skipped so re-running extraction on updated sources does not create duplicate rows.
+
+## Branch 7: `feature/disambiguation-and-conflicts`
+- **Reconciliation Rules**: `FactReconciler` checks single-value keys (`name`, `city`, `phone`, `email`, `address`, `hours`, `website`, `years_in_business`) for conflicting values across sources and opens `conflict` questions; multi-value keys (`services`, `prices`, etc.) auto-confirm when extracted with snippets.
+- **Generation Gate**: `Business::hasBlockingQuestions()` blocks website generation whenever any `disambiguation` or `conflict` question remains `open`. `missing` questions prompt the user for core details (`services`, `phone`/`email`, `address`) without blocking optional fields.
