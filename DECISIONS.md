@@ -30,3 +30,7 @@
 ## Branch 7: `feature/disambiguation-and-conflicts`
 - **Reconciliation Rules**: `FactReconciler` checks single-value keys (`name`, `city`, `phone`, `email`, `address`, `hours`, `website`, `years_in_business`) for conflicting values across sources and opens `conflict` questions; multi-value keys (`services`, `prices`, etc.) auto-confirm when extracted with snippets.
 - **Generation Gate**: `Business::hasBlockingQuestions()` blocks website generation whenever any `disambiguation` or `conflict` question remains `open`. `missing` questions prompt the user for core details (`services`, `phone`/`email`, `address`) without blocking optional fields.
+
+## Branch 8: `feature/site-generation`
+- **Confirmed-Facts-Only Generation**: `SiteGenerator` serializes only `confirmed` and `user_provided` facts to Gemini, explicitly forbids testimonials unless real `testimonials` facts exist, and preserves `locked` sections on regeneration.
+- **Post-Generation Validator**: `PostGenerationValidator` scans generated copy for emails, URLs, phone numbers, prices, and 4-digit years/"X years" claims, verifying each against the confirmed-fact corpus. Failed sections trigger one automatic repair pass; remaining violations are logged and surfaced via `_validation_warnings`.

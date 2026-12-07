@@ -19,9 +19,12 @@
                     Resolve {{ $blockingCount }} blocking question(s) before generating
                 </span>
             @else
-                <span class="inline-flex items-center rounded-lg border border-emerald-300 bg-emerald-50 px-4 py-2 text-sm font-medium text-emerald-800">
-                    Ready for Site Generation
-                </span>
+                <form method="POST" action="{{ route('businesses.generate', $business) }}">
+                    @csrf
+                    <button type="submit" class="rounded-lg bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-indigo-700">
+                        {{ $business->site ? 'Regenerate Website' : 'Generate Website' }}
+                    </button>
+                </form>
             @endif
         </div>
     </div>
