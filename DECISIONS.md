@@ -41,3 +41,7 @@
 
 ## Branch 10: `feature/publish`
 - **Server-Rendered Public Sites**: `/s/{slug}` renders pure Blade + Tailwind (`sites/public.blade.php`) with escaped output, SEO `<title>`/`<meta description>`/`og:*` tags, and theme palette switching (`indigo`, `emerald`, `amber`, `slate`). Draft sites return 404.
+
+## Branch 11: `feature/tests-and-hardening`
+- **Rate Limiting**: Applied `throttle:10,1` on full-site generation, `throttle:15,1` on section regeneration, and `throttle:20,1` on source additions and extraction retries.
+- **Error Visibility**: Source fetch errors, blocked-source reasons, and AI extraction errors are surfaced inline on `businesses/show.blade.php` with one-click retry.
