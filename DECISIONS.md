@@ -9,3 +9,7 @@
 - **Business Ownership**: Added `user_id` foreign key on `businesses` so each user only accesses their own businesses.
 - **Fact Provenance**: Added nullable `snippet` column on `facts` and nullable `source_id` (`nullOnDelete`) so extracted facts carry supporting quotes while `user_provided` facts can also be stored directly.
 - **Section Visibility**: Added `visible` boolean on `site_sections` alongside `locked` and `position` to support hide/show in the editor.
+
+## Branch 3: `feature/intake-form`
+- **Source Classification**: `SourceRegistrar` classifies social domains (`instagram.com`, `facebook.com`, `linkedin.com`, `x.com`, `tiktok.com`, `yelp.com`) as `social_link`, Google Maps/Business URLs as `google_listing`, and other HTTP(S) URLs as `user_input`.
+- **Upload Security**: Uploaded files are validated by MIME/extension (`pdf,jpg,jpeg,png,webp,txt,csv`) and size (10 MB max) and stored on the `public` disk with random 32-character filenames under `businesses/{id}/uploads/`.
