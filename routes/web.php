@@ -4,6 +4,7 @@ use App\Http\Controllers\AuthController;
 use App\Http\Controllers\BusinessController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\FactSheetController;
+use App\Http\Controllers\PublicSiteController;
 use App\Http\Controllers\SiteController;
 use Illuminate\Support\Facades\Route;
 
@@ -41,4 +42,9 @@ Route::middleware('auth')->group(function () {
         ->middleware('throttle:15,1')
         ->name('businesses.site.sections.regenerate');
     Route::post('/businesses/{business}/site/versions/{version}/restore', [SiteController::class, 'restoreVersion'])->name('businesses.site.versions.restore');
+    Route::patch('/businesses/{business}/site/settings', [SiteController::class, 'updateSettings'])->name('businesses.site.settings');
+    Route::post('/businesses/{business}/site/publish', [SiteController::class, 'publish'])->name('businesses.site.publish');
+    Route::post('/businesses/{business}/site/unpublish', [SiteController::class, 'unpublish'])->name('businesses.site.unpublish');
 });
+
+Route::get('/s/{slug}', [PublicSiteController::class, 'show'])->name('public.site');

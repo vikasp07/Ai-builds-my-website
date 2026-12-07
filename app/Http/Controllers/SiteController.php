@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Exceptions\AiException;
 use App\Models\Business;
+use App\Models\Site;
 use App\Models\SiteSection;
 use App\Models\SiteVersion;
 use App\Services\Generation\SiteGenerator;
@@ -11,6 +12,8 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 class SiteController extends Controller
@@ -181,5 +184,56 @@ class SiteController extends Controller
         return redirect()
             ->route('businesses.site.edit', $business)
             ->with('status', "Restored version #{$version->id}.");
+    }
+
+    public function updateSettings(Request $request, Business $business): RedirectResponse
+    {
+        $site = $business->site;
+        abort_unless($business->user_id === Auth::id() && $site, 403);
+
+        $request->merge(['slug' => Str::slug((string) $request->input('slug'))]);
+
+        $validated = $request->validate([
+            'slug' => ['required', 'string', 'max:120', Rule::unique('sites', 'slug')->ignore($site->id)],
+            'palette' => ['required', 'in:indigo,emerald,amber,slate'],
+        ]);
+
+        $site->update([
+            'slug' => $validated['slug'],
+            'theme' => array_merge($site->theme ?? [], ['palette' => $validated['palette']]),
+        ]);
+
+        return redirect()
+            ->route('businesses.site.edit', $business)
+            ->with('status', 'Site settings updated.');
+    }
+
+    public function publish(Business $business): RedirectResponse
+    {
+        $site = $business->site;
+        abort_unless($business->user_id === Auth::id() && $site, 403);
+
+        $site->update([
+            'status' => Site::STATUS_PUBLISHED,
+            'published_at' => now(),
+        ]);
+
+        return redirect()
+            ->route('businesses.site.edit', $business)
+            ->with('status', 'Site published at '.route('public.site', $site->slug));
+    }
+
+    public function unpublish(Business $business): RedirectResponse
+    {
+        $site = $business->site;
+        abort_unless($business->user_id === Auth::id() && $site, 403);
+
+        $site->update([
+            'status' => Site::STATUS_DRAFT,
+        ]);
+
+        return redirect()
+            ->route('businesses.site.edit', $business)
+            ->with('status', 'Site unpublished and reverted to draft.');
     }
 }
