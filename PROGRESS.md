@@ -24,3 +24,8 @@
 - **Done**: Installed `smalot/pdfparser`, built `SsrfGuard`, `LinkFetcher`, `FileParser`, `IngestSourceJob`, `RunWebSearchJob`, status polling endpoint (`/businesses/{business}/status`), and Alpine polling banner in `businesses/show.blade.php`.
 - **Tested**: `IngestionPipelineTest` (SSRF guard, blocked social link -> `blocked_source` question, scanned PDF fallback + image OCR, multi-candidate web search -> `disambiguation` question).
 - **Known issues**: None.
+
+## Branch 6: `feature/fact-extraction`
+- **Done**: Built `FactExtractor` (strict JSON schema + snippet enforcement + deduplication), `ExtractFactsJob` (with graceful `extraction_error` recording), wired extraction dispatch into `BusinessController`, `IngestSourceJob`, and `RunWebSearchJob`, and added retry extraction endpoint.
+- **Tested**: `FactExtractionTest` (snippet provenance enforcement, deduplication on re-run, readable AI rate-limit error handling).
+- **Known issues**: None.

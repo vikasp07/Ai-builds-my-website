@@ -46,6 +46,10 @@ class IngestSourceJob implements ShouldQueue
             $this->createBlockedSourceQuestion($source, $result['meta']['reason'] ?? null);
         }
 
+        if (filled($source->raw_text)) {
+            ExtractFactsJob::dispatch($source->id);
+        }
+
         $this->refreshBusinessStatus($source->business);
     }
 

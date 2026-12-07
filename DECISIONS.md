@@ -22,3 +22,7 @@
 - **SSRF Protection**: `SsrfGuard` rejects non-HTTP(S) schemes, local hostnames, and any DNS-resolved IP in private or reserved ranges (`FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE`), with redirects disabled during HTTP fetch.
 - **PDF & Image Handling**: `FileParser` uses `smalot/pdfparser` first and falls back to Gemini multimodal extraction for scanned/empty PDFs. Images extract `alt_text` into `meta` and only populate `raw_text` with clearly visible text.
 - **Blocked Social / Google Links**: `IngestSourceJob` marks login-walled or thin social pages as `blocked` (or `partial` for Google listings) and opens a `blocked_source` question instead of crashing or fabricating content.
+
+## Branch 6: `feature/fact-extraction`
+- **Snippet Requirement**: `FactExtractor` enforces the Golden Rule by discarding any AI-extracted fact that lacks a non-empty supporting `snippet` quote.
+- **Idempotent Re-ingestion**: Duplicate `(business_id, source_id, key, value)` facts are skipped so re-running extraction on updated sources does not create duplicate rows.

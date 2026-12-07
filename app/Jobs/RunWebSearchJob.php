@@ -52,7 +52,7 @@ class RunWebSearchJob implements ShouldQueue
         }
 
         if ($result->rawText !== '' || count($result->candidates) === 1) {
-            $business->sources()->updateOrCreate(
+            $webSource = $business->sources()->updateOrCreate(
                 ['type' => Source::TYPE_WEB_SEARCH],
                 [
                     'fetch_status' => Source::STATUS_OK,
@@ -61,6 +61,10 @@ class RunWebSearchJob implements ShouldQueue
                     'fetched_at' => now(),
                 ],
             );
+
+            if (filled($webSource->raw_text)) {
+                ExtractFactsJob::dispatch($webSource->id);
+            }
         }
 
         $hasPending = $business->sources()->where('fetch_status', Source::STATUS_PENDING)->exists();

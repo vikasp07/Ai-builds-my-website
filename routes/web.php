@@ -24,4 +24,5 @@ Route::middleware('auth')->group(function () {
     Route::get('/businesses/{business}', [BusinessController::class, 'show'])->name('businesses.show');
     Route::get('/businesses/{business}/status', [BusinessController::class, 'status'])->name('businesses.status');
     Route::post('/businesses/{business}/sources', [BusinessController::class, 'addSources'])->name('businesses.sources.store');
+    Route::post('/businesses/{business}/sources/{source}/extract', [BusinessController::class, 'retryExtraction'])->name('businesses.sources.extract');
 });
