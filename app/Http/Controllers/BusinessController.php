@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\AddSourcesRequest;
 use App\Http\Requests\StoreBusinessRequest;
+use App\Jobs\ExtractFactsJob;
 use App\Jobs\IngestSourceJob;
 use App\Jobs\RunWebSearchJob;
 use App\Models\Business;
@@ -40,6 +41,8 @@ class BusinessController extends Controller
         foreach ($created as $source) {
             if ($source->fetch_status === Source::STATUS_PENDING) {
                 IngestSourceJob::dispatch($source->id);
+            } elseif (filled($source->raw_text)) {
+                ExtractFactsJob::dispatch($source->id);
             }
         }
 
@@ -77,6 +80,8 @@ class BusinessController extends Controller
         foreach ($created as $source) {
             if ($source->fetch_status === Source::STATUS_PENDING) {
                 IngestSourceJob::dispatch($source->id);
+            } elseif (filled($source->raw_text)) {
+                ExtractFactsJob::dispatch($source->id);
             }
         }
 
@@ -95,5 +100,14 @@ class BusinessController extends Controller
             'open_questions' => $business->questions()->where('status', 'open')->count(),
             'facts_count' => $business->facts()->count(),
         ]);
+    }
+
+    public function retryExtraction(Business $business, Source $source): RedirectResponse
+    {
+        abort_unless($business->user_id === Auth::id() && $source->business_id === $business->id, 403);
+
+        ExtractFactsJob::dispatch($source->id);
+
+        return back()->with('status', 'Fact extraction re-queued for this source.');
     }
 }

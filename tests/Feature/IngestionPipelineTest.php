@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Contracts\AiClient;
 use App\Contracts\SearchProvider;
 use App\DTOs\SearchResult;
+use App\Jobs\ExtractFactsJob;
 use App\Jobs\IngestSourceJob;
 use App\Jobs\RunWebSearchJob;
 use App\Models\Business;
@@ -15,6 +16,7 @@ use App\Services\Ingestion\LinkFetcher;
 use App\Services\Ingestion\SsrfGuard;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
 use Mockery;
 use RuntimeException;
@@ -72,6 +74,7 @@ class IngestionPipelineTest extends TestCase
 
     public function test_scanned_pdf_falls_back_to_ai_multimodal_and_images_extract_visible_text(): void
     {
+        Queue::fake([ExtractFactsJob::class]);
         Storage::fake('public');
         Storage::disk('public')->put('businesses/1/uploads/scanned.pdf', '%PDF-1.4 fake scanned bytes');
         Storage::disk('public')->put('businesses/1/uploads/sign.png', 'fake png bytes');
