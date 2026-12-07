@@ -34,3 +34,8 @@
 - **Done**: Built `FactReconciler` (conflict detection, missing-info detection, auto-resolution), `FactSheetController` (disambiguation candidate picking, conflict resolution with keep-both/custom value, blocked-source manual paste, manual fact creation/confirm/reject), and `businesses/facts.blade.php` Fact Sheet UI.
 - **Tested**: `DisambiguationAndConflictsTest` (conflict detection + resolution, missing-info detection, disambiguation candidate picking, blocked-source manual paste).
 - **Known issues**: None.
+
+## Branch 8: `feature/site-generation`
+- **Done**: Built `PostGenerationValidator`, `ValidationResult`, `SiteGenerator`, `GenerateSiteJob`, `SiteController@generate` (rate-limited), and wired "Generate Website" into `businesses/facts.blade.php`.
+- **Tested**: `SiteGenerationTest` (validator catches hallucinated phone/email/price/year, blocking questions prevent generation, only confirmed facts sent to AI, site + sections + version created).
+- **Known issues**: None.
