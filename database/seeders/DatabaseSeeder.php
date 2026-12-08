@@ -64,6 +64,8 @@ class DatabaseSeeder extends Seeder
             'slug' => 'sunrise-bakery-austin',
             'status' => Site::STATUS_DRAFT,
             'theme' => ['palette' => 'amber', 'font' => 'sans'],
+            'is_demo' => true,
+            'noindex' => true,
         ]);
 
         $section = SiteSection::factory()->create([

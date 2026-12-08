@@ -59,6 +59,8 @@ class SiteGenerator
                 'slug' => $this->uniqueSlug($business->name.' '.$business->city),
                 'status' => Site::STATUS_DRAFT,
                 'theme' => ['palette' => 'indigo'],
+                'is_demo' => false,
+                'noindex' => true,
             ]);
 
             // Remove only unlocked sections; preserve user-locked sections.

@@ -186,6 +186,16 @@
                             @endforeach
                         </select>
                     </div>
+                    <div class="space-y-2 rounded-xl bg-slate-50 p-3 text-xs">
+                        <label class="flex items-center gap-2 font-medium text-slate-700">
+                            <input type="checkbox" name="is_demo" value="1" @checked($site->is_demo)>
+                            <span>Demo / unofficial sample banner</span>
+                        </label>
+                        <label class="flex items-center gap-2 font-medium text-slate-700">
+                            <input type="checkbox" name="noindex" value="1" @checked($site->noindex)>
+                            <span>Prevent search indexing (noindex, nofollow)</span>
+                        </label>
+                    </div>
                     <button type="submit" class="w-full rounded-xl bg-slate-900 px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-slate-800">
                         Save Settings
                     </button>

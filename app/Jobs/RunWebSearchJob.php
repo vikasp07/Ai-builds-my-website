@@ -63,8 +63,22 @@ class RunWebSearchJob implements ShouldQueue
             );
 
             if (filled($webSource->raw_text)) {
-                ExtractFactsJob::dispatch($webSource->id);
+                config('ai.ingestion_mode', 'sync') === 'sync'
+                    ? ExtractFactsJob::dispatchSync($webSource->id)
+                    : ExtractFactsJob::dispatch($webSource->id);
             }
+        } elseif (($result->meta['error'] ?? false) === true) {
+            $business->sources()->updateOrCreate(
+                ['type' => Source::TYPE_WEB_SEARCH],
+                [
+                    'fetch_status' => Source::STATUS_PARTIAL,
+                    'raw_text' => null,
+                    'meta' => array_merge($result->meta, [
+                        'reason' => $result->meta['reason'] ?? 'Web search returned no usable results. Please paste your website or social links manually.',
+                    ]),
+                    'fetched_at' => now(),
+                ],
+            );
         }
 
         $hasPending = $business->sources()->where('fetch_status', Source::STATUS_PENDING)->exists();

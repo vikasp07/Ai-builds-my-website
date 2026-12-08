@@ -137,4 +137,23 @@ class IngestionPipelineTest extends TestCase
             'status' => Question::STATUS_OPEN,
         ]);
     }
+
+    public function test_web_search_failure_degrades_gracefully_with_prompt_to_paste_links(): void
+    {
+        $search = Mockery::mock(SearchProvider::class);
+        $search->shouldReceive('searchBusiness')->once()->andReturn(
+            new SearchResult([], '', [
+                'error' => true,
+                'status' => 429,
+                'reason' => 'Web search grounding unavailable (HTTP 429). Please paste your website or social links manually.',
+            ])
+        );
+
+        $business = Business::factory()->create(['status' => Business::STATUS_INGESTING]);
+        (new RunWebSearchJob($business->id))->handle($search);
+
+        $webSource = $business->sources()->where('type', Source::TYPE_WEB_SEARCH)->firstOrFail();
+        $this->assertEquals(Source::STATUS_PARTIAL, $webSource->fetch_status);
+        $this->assertStringContainsString('paste your website or social links', $webSource->meta['reason'] ?? '');
+    }
 }

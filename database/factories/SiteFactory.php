@@ -17,6 +17,8 @@ class SiteFactory extends Factory
             'slug' => Str::slug(fake()->company()).'-'.Str::lower(Str::random(4)),
             'status' => Site::STATUS_DRAFT,
             'theme' => ['palette' => 'indigo'],
+            'is_demo' => false,
+            'noindex' => true,
             'published_at' => null,
         ];
     }

@@ -223,11 +223,15 @@ class SiteController extends Controller
         $validated = $request->validate([
             'slug' => ['required', 'string', 'max:120', Rule::unique('sites', 'slug')->ignore($site->id)],
             'palette' => ['required', 'in:indigo,emerald,amber,slate,teal,rose'],
+            'is_demo' => ['nullable', 'boolean'],
+            'noindex' => ['nullable', 'boolean'],
         ]);
 
         $site->update([
             'slug' => $validated['slug'],
             'theme' => array_merge($site->theme ?? [], ['palette' => $validated['palette']]),
+            'is_demo' => $request->boolean('is_demo'),
+            'noindex' => $request->boolean('noindex'),
         ]);
 
         return redirect()

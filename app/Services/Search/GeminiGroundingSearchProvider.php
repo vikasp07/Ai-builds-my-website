@@ -53,6 +53,7 @@ PROMPT;
             return new SearchResult([], '', [
                 'error' => true,
                 'status' => $response->status(),
+                'reason' => 'Web search grounding unavailable (HTTP '.$response->status().'). Please paste your website or social links manually.',
             ]);
         }
 
