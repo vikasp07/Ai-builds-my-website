@@ -19,6 +19,8 @@ class Site extends Model
         'slug',
         'status',
         'theme',
+        'is_demo',
+        'noindex',
         'published_at',
     ];
 
@@ -26,6 +28,8 @@ class Site extends Model
     {
         return [
             'theme' => 'array',
+            'is_demo' => 'boolean',
+            'noindex' => 'boolean',
             'published_at' => 'datetime',
         ];
     }

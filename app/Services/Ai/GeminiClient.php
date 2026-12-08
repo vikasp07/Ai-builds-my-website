@@ -84,6 +84,13 @@ class GeminiClient implements AiClient
             ->acceptJson()
             ->post($endpoint, $payload);
 
+        if (in_array($response->status(), [502, 503, 504], true)) {
+            usleep(800_000);
+            $response = Http::timeout($this->timeout)
+                ->acceptJson()
+                ->post($endpoint, $payload);
+        }
+
         $this->throwIfFailed($response);
 
         return (string) data_get($response->json(), 'candidates.0.content.parts.0.text', '');

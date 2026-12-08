@@ -1,4 +1,10 @@
 *.log
+/storage/logs/*.log
+/database/*.sqlite
+/database/*.sqlite-journal
+/storage/app/public/businesses/
+/demo-assests/
+/demo-assets/
 .DS_Store
 .env
 .env.backup

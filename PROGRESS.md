@@ -85,3 +85,12 @@
   - Upgraded Generated Public Website (`sites/public.blade.php`) with 6 theme palettes (`indigo`, `emerald`, `amber`, `teal`, `rose`, `slate`), mobile hamburger menu, radial hero accents, section-specific layouts (`hero`, `services`/`pricing` cards, `testimonials` quote cards, `contact`/`hours` feature boxes, `gallery` with Alpine lightbox modal), and `[x-cloak]` styling.
 - **Tested**: `48` tests (`199` assertions) passing and `npm run build` clean.
 - **Known issues**: None.
+
+## Final Polish & Submission: `feature/final-polish-and-submission`
+- **Done**:
+  - Verified clean git history & working tree (zero secrets, `.env` untracked, `.gitignore` updated, scratch scripts deleted).
+  - Added per-site `is_demo` and `noindex` flags + editor toggles + sample banner & robots meta tag (`DemoModeTest`).
+  - Built `php artisan demo:seed` (`DemoBusinessesSeeder`, `--fresh-questions`, `--resolved`) for Feel The Beat Dance Academy (Panvel) and Jimmy Boy (Mumbai, including live download/parse of `Jimmy_Boy_Mahim_Menu.pdf`).
+  - Ran live Gemini smoke test: `gemini-2.5-flash` extraction succeeded (5/5 facts with snippets); discovered Google Search grounding returned HTTP 429 (`RESOURCE_EXHAUSTED`) on the key and transient 503s on `gemini-2.5-flash`, so added 502/503/504 retry in `GeminiClient` and graceful `STATUS_PARTIAL` paste-links fallback in `RunWebSearchJob`.
+  - Upgraded `PostGenerationValidator` to catch invented hours & addresses/pin codes, added `GoldenRuleAuditTest`, generated valid `public/favicon.ico`, wrote final `README.md`, `DECISIONS.md`, `submission/` kit, and `MANUAL_STEPS.md`.
+- **Known issues**: `.xlsx` support cut because `ext-zip` is disabled in local PHP 8.3 (documented in `DECISIONS.md`).
