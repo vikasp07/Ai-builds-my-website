@@ -58,6 +58,19 @@
                             </a>
                         </div>
                     @endif
+                    @php
+                        $heroIds = $section->content['image_ids'] ?? [];
+                        $heroImages = $heroIds !== [] ? $galleryImages->whereIn('id', $heroIds) : collect();
+                    @endphp
+                    @if ($heroImages->isNotEmpty())
+                        <div class="mt-8 grid gap-4 {{ $heroImages->count() > 1 ? 'sm:grid-cols-2' : 'max-w-2xl mx-auto' }}">
+                            @foreach ($heroImages as $img)
+                                <img src="{{ \Illuminate\Support\Facades\Storage::url($img->path) }}"
+                                     alt="{{ $img->meta['alt_text'] ?? $site->business->name }}"
+                                     class="h-64 w-full rounded-xl object-cover shadow-sm">
+                            @endforeach
+                        </div>
+                    @endif
                 </section>
             @else
                 <section id="{{ $section->type }}" class="mx-auto max-w-5xl px-4 py-12 sm:px-6">
@@ -80,13 +93,19 @@
                     @endif
 
                     @if ($section->type === 'gallery' && $galleryImages->isNotEmpty())
-                        <div class="mt-6 grid gap-4 sm:grid-cols-3">
-                            @foreach ($galleryImages as $img)
-                                <img src="{{ \Illuminate\Support\Facades\Storage::url($img->path) }}"
-                                     alt="{{ $img->meta['alt_text'] ?? $site->business->name }}"
-                                     class="h-48 w-full rounded-lg object-cover">
-                            @endforeach
-                        </div>
+                        @php
+                            $selectedIds = $section->content['image_ids'] ?? [];
+                            $displayImages = $selectedIds !== [] ? $galleryImages->whereIn('id', $selectedIds) : $galleryImages;
+                        @endphp
+                        @if ($displayImages->isNotEmpty())
+                            <div class="mt-6 grid gap-4 sm:grid-cols-3">
+                                @foreach ($displayImages as $img)
+                                    <img src="{{ \Illuminate\Support\Facades\Storage::url($img->path) }}"
+                                         alt="{{ $img->meta['alt_text'] ?? $site->business->name }}"
+                                         class="h-48 w-full rounded-lg object-cover">
+                                @endforeach
+                            </div>
+                        @endif
                     @endif
                 </section>
             @endif

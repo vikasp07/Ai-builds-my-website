@@ -123,6 +123,24 @@
                             </div>
                         </div>
 
+                        @if (in_array($section->type, ['hero', 'gallery'], true) && $uploadedImages->isNotEmpty())
+                            @php($selectedIds = $section->content['image_ids'] ?? [])
+                            <div>
+                                <label class="block text-xs font-medium text-slate-600">Select Uploaded Images for {{ ucfirst($section->type) }}</label>
+                                <div class="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-3">
+                                    @foreach ($uploadedImages as $img)
+                                        <label class="flex cursor-pointer items-center gap-2 rounded-lg border border-slate-200 p-2 text-xs hover:bg-slate-50">
+                                            <input type="checkbox" name="image_ids[]" value="{{ $img->id }}" @checked(in_array($img->id, $selectedIds, true))>
+                                            <img src="{{ \Illuminate\Support\Facades\Storage::url($img->path) }}"
+                                                 alt="{{ $img->meta['alt_text'] ?? $img->meta['original_name'] ?? 'Uploaded image' }}"
+                                                 class="h-10 w-10 rounded object-cover">
+                                            <span class="truncate text-slate-700">{{ $img->meta['original_name'] ?? 'Image #'.$img->id }}</span>
+                                        </label>
+                                    @endforeach
+                                </div>
+                            </div>
+                        @endif
+
                         <div class="pt-1">
                             <button type="submit" class="rounded-lg bg-slate-900 px-4 py-1.5 text-xs font-semibold text-white hover:bg-slate-800">
                                 Save Section

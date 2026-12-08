@@ -62,3 +62,7 @@
 - **Live Gemini Smoke Test**: Not executed because `GEMINI_API_KEY` is not populated in the local `.env`. Once added, run `php artisan queue:work` and create a business to verify live REST calls.
 - **Async Site Generation UI**: `GenerateSiteJob` exists for queued generation, while `SiteController::generate` runs synchronously for immediate feedback in the UI; switching to queued dispatch with polling is a one-line change for high-traffic production.
 - **GitHub Remote**: Local Git repository was initialized on `main` with all 12 branches merged cleanly (`--no-ff`); no remote was configured in the workspace to push to.
+
+## Bugfix: `fix/ingestion-pending-sources`
+- **`INGESTION_MODE=sync` Default**: Defaulted `INGESTION_MODE` to `sync` so ingestion and extraction work out-of-the-box without a separate `queue:work` process; setting `INGESTION_MODE=queue` restores async queueing with a "Process now" fallback and >60s stale-queue warning banner.
+- **Minimum Confirmed Facts Guard**: `GenerationGuard` enforces that generation never runs with pending sources or fewer than the minimum confirmed facts (`name`, `services`/`about`, and at least one contact method or `address`), and requires explicit user confirmation when any source is `partial`, `blocked`, or `failed`.

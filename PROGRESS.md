@@ -59,3 +59,13 @@
 - **Done**: Wrote final `README.md` (architecture diagram, fresh-machine setup, Gemini key guide, env table, demo steps), completed self-audit and "What I cut / what's next" in `DECISIONS.md`.
 - **Tested**: Full suite (`41` tests, `154` assertions passing) + `npm run build` + `git status` secret check.
 - **Known issues**: Local `.env` has no `GEMINI_API_KEY` set, so live Gemini API smoke test was not run.
+
+## Bugfix Branch: `fix/ingestion-pending-sources`
+- **Root Cause**: Local `.env` had `QUEUE_CONNECTION=database` without a running `php artisan queue:work` daemon—9 jobs (`IngestSourceJob`, `RunWebSearchJob`, `ExtractFactsJob`) sat in the `jobs` table (`failed_jobs=0`). Additionally, `youtube.com` was missing from `SourceRegistrar::classifyUrl()` (falling back to `user_input`), Instagram's public shell passed the thin-text threshold as `ok` instead of `blocked`, `IngestSourceJob` lacked a top-level `Throwable` guard, and `SiteGenerator` did not block generation on pending sources or insufficient confirmed facts.
+- **Done**:
+  - Added `INGESTION_MODE=sync|queue` (default `sync`) in `config/ai.php` & `.env.example`, `IngestionRunner`, "Process now" button (`POST /businesses/{business}/process`), and a >60s pending queue warning banner in `businesses/show.blade.php`.
+  - Updated `SourceRegistrar::classifyUrl()` (`youtube.com`/`youtu.be` -> `social_link`, non-social URLs -> `web_link`), `LinkFetcher` (Instagram login-wall/shell detection -> `blocked`), `IngestSourceJob` (`Throwable` guard -> `failed`), and `FileParser` (image failure -> `failed` with reason).
+  - Added `GenerationGuard` blocking generation when sources are `pending`, blocking questions are open, or minimum confirmed facts (`name`, `services`/`about`, contact/address) are missing, plus partial-source confirmation on the Fact Sheet.
+  - Added selectable `image_ids` for `hero` and `gallery` in `SiteController` / `sites/edit.blade.php` / `sites/public.blade.php`.
+- **Tested**: Full suite (`47` tests, `193` assertions passing), `npm run build`, and live smoke check on `instagram.com/feel_the_beatofficial/` (`social_link`, `blocked`) and `youtube.com/@aniketgaikwadofficial8336` (`social_link`, `ok`).
+- **Known issues**: None.

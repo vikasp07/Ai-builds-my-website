@@ -27,27 +27,44 @@ class IngestSourceJob implements ShouldQueue
             return;
         }
 
-        if ($source->type === Source::TYPE_FILE) {
-            $result = $fileParser->parse($source);
-        } elseif ($source->url !== null) {
-            $result = $linkFetcher->fetch($source->url, $source->type);
-        } else {
-            return;
-        }
+        try {
+            if ($source->type === Source::TYPE_FILE) {
+                $result = $fileParser->parse($source);
+            } elseif ($source->url !== null) {
+                $result = $linkFetcher->fetch($source->url, $source->type);
+            } else {
+                $source->update([
+                    'fetch_status' => filled($source->raw_text) ? Source::STATUS_OK : Source::STATUS_FAILED,
+                    'meta' => array_merge($source->meta ?? [], filled($source->raw_text) ? [] : ['error' => 'No URL, file, or text content found.']),
+                    'fetched_at' => now(),
+                ]);
+                $this->refreshBusinessStatus($source->business);
 
-        $source->update([
-            'fetch_status' => $result['fetch_status'],
-            'raw_text' => $result['raw_text'],
-            'meta' => array_merge($source->meta ?? [], $result['meta']),
-            'fetched_at' => now(),
-        ]);
+                return;
+            }
 
-        if (in_array($result['fetch_status'], [Source::STATUS_BLOCKED, Source::STATUS_PARTIAL], true) && $source->url !== null) {
-            $this->createBlockedSourceQuestion($source, $result['meta']['reason'] ?? null);
-        }
+            $source->update([
+                'fetch_status' => $result['fetch_status'],
+                'raw_text' => $result['raw_text'],
+                'meta' => array_merge($source->meta ?? [], $result['meta']),
+                'fetched_at' => now(),
+            ]);
 
-        if (filled($source->raw_text)) {
-            ExtractFactsJob::dispatch($source->id);
+            if (in_array($result['fetch_status'], [Source::STATUS_BLOCKED, Source::STATUS_PARTIAL], true) && $source->url !== null) {
+                $this->createBlockedSourceQuestion($source, $result['meta']['reason'] ?? null);
+            }
+
+            if (filled($source->raw_text)) {
+                config('ai.ingestion_mode', 'sync') === 'sync'
+                    ? ExtractFactsJob::dispatchSync($source->id)
+                    : ExtractFactsJob::dispatch($source->id);
+            }
+        } catch (\Throwable $e) {
+            $source->update([
+                'fetch_status' => Source::STATUS_FAILED,
+                'meta' => array_merge($source->meta ?? [], ['error' => 'Ingestion failed: '.$e->getMessage()]),
+                'fetched_at' => now(),
+            ]);
         }
 
         $this->refreshBusinessStatus($source->business);

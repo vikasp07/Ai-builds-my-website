@@ -77,7 +77,7 @@ class LinkFetcher
             $body = substr($response->body(), 0, $maxBytes);
             $extracted = $this->extractHtmlMetadataAndText($body);
 
-            if ($this->looksLikeLoginWall($extracted['text']) || ($sourceType === Source::TYPE_SOCIAL_LINK && mb_strlen(trim($extracted['text'])) < 60)) {
+            if ($this->looksLikeLoginWall($extracted['text'], $url) || ($sourceType === Source::TYPE_SOCIAL_LINK && $this->isThinSocialPage($extracted['text'], $url))) {
                 return [
                     'fetch_status' => Source::STATUS_BLOCKED,
                     'raw_text' => $extracted['text'] !== '' ? $extracted['text'] : null,
@@ -152,13 +152,34 @@ class LinkFetcher
         return '';
     }
 
-    private function looksLikeLoginWall(string $text): bool
+    private function looksLikeLoginWall(string $text, string $url = ''): bool
     {
         $lower = strtolower($text);
-        foreach (['log in to instagram', 'login', 'accounts/login', 'you must log in to continue', 'sign in to continue'] as $needle) {
+        foreach (['log in to instagram', 'login', 'accounts/login', 'you must log in to continue', 'sign in to continue', 'see instagram photos and videos'] as $needle) {
             if (str_contains($lower, $needle)) {
                 return true;
             }
+        }
+
+        $host = strtolower((string) parse_url($url, PHP_URL_HOST));
+        if (str_contains($host, 'instagram.com') && str_contains($lower, 'followers') && str_contains($lower, 'posts')) {
+            // Instagram public shell only exposes follower/post counts without the actual bio/details.
+            return true;
+        }
+
+        return false;
+    }
+
+    private function isThinSocialPage(string $text, string $url): bool
+    {
+        $trimmed = trim($text);
+        if (mb_strlen($trimmed) < 60) {
+            return true;
+        }
+
+        $host = strtolower((string) parse_url($url, PHP_URL_HOST));
+        if (str_contains($host, 'instagram.com') || str_contains($host, 'facebook.com')) {
+            return mb_strlen($trimmed) < 120;
         }
 
         return false;

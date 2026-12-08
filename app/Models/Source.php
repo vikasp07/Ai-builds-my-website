@@ -12,6 +12,7 @@ class Source extends Model
     use HasFactory;
 
     public const TYPE_USER_INPUT = 'user_input';
+    public const TYPE_WEB_LINK = 'web_link';
     public const TYPE_SOCIAL_LINK = 'social_link';
     public const TYPE_GOOGLE_LISTING = 'google_listing';
     public const TYPE_FILE = 'file';

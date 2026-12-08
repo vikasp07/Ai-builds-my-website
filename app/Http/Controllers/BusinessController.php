@@ -5,10 +5,9 @@ namespace App\Http\Controllers;
 use App\Http\Requests\AddSourcesRequest;
 use App\Http\Requests\StoreBusinessRequest;
 use App\Jobs\ExtractFactsJob;
-use App\Jobs\IngestSourceJob;
-use App\Jobs\RunWebSearchJob;
 use App\Models\Business;
 use App\Models\Source;
+use App\Services\Ingestion\IngestionRunner;
 use App\Services\SourceRegistrar;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -22,8 +21,11 @@ class BusinessController extends Controller
         return view('businesses.create');
     }
 
-    public function store(StoreBusinessRequest $request, SourceRegistrar $registrar): RedirectResponse
-    {
+    public function store(
+        StoreBusinessRequest $request,
+        SourceRegistrar $registrar,
+        IngestionRunner $runner,
+    ): RedirectResponse {
         $business = Auth::user()->businesses()->create([
             'name' => trim($request->validated('name')),
             'city' => trim($request->validated('city')),
@@ -38,19 +40,15 @@ class BusinessController extends Controller
             files: $request->file('files', []),
         );
 
-        foreach ($created as $source) {
-            if ($source->fetch_status === Source::STATUS_PENDING) {
-                IngestSourceJob::dispatch($source->id);
-            } elseif (filled($source->raw_text)) {
-                ExtractFactsJob::dispatch($source->id);
-            }
-        }
+        $runner->runForSources($business, $created, includeWebSearch: true);
 
-        RunWebSearchJob::dispatch($business->id);
+        $message = config('ai.ingestion_mode', 'sync') === 'sync'
+            ? 'Business created and sources processed.'
+            : 'Business created and sources queued for processing.';
 
         return redirect()
             ->route('businesses.show', $business)
-            ->with('status', 'Business created and sources queued for processing.');
+            ->with('status', $message);
     }
 
     public function show(Business $business): View
@@ -62,8 +60,12 @@ class BusinessController extends Controller
         return view('businesses.show', compact('business'));
     }
 
-    public function addSources(AddSourcesRequest $request, Business $business, SourceRegistrar $registrar): RedirectResponse
-    {
+    public function addSources(
+        AddSourcesRequest $request,
+        Business $business,
+        SourceRegistrar $registrar,
+        IngestionRunner $runner,
+    ): RedirectResponse {
         abort_unless($business->user_id === Auth::id(), 403);
 
         $created = $registrar->register(
@@ -77,26 +79,39 @@ class BusinessController extends Controller
             return back()->with('error', 'Please provide at least one note, link, or file.');
         }
 
-        foreach ($created as $source) {
-            if ($source->fetch_status === Source::STATUS_PENDING) {
-                IngestSourceJob::dispatch($source->id);
-            } elseif (filled($source->raw_text)) {
-                ExtractFactsJob::dispatch($source->id);
-            }
-        }
+        $runner->runForSources($business, $created, includeWebSearch: false);
 
         return redirect()
             ->route('businesses.show', $business)
-            ->with('status', count($created).' new source(s) queued for ingestion.');
+            ->with('status', count($created).' new source(s) added.');
+    }
+
+    public function processNow(Business $business, IngestionRunner $runner): RedirectResponse
+    {
+        abort_unless($business->user_id === Auth::id(), 403);
+
+        $processed = $runner->processPendingNow($business);
+
+        return redirect()
+            ->route('businesses.show', $business)
+            ->with('status', $processed > 0
+                ? "Processed {$processed} pending source(s) synchronously."
+                : 'All sources are already processed.');
     }
 
     public function status(Business $business): JsonResponse
     {
         abort_unless($business->user_id === Auth::id(), 403);
 
+        $pendingQuery = $business->sources()->where('fetch_status', Source::STATUS_PENDING);
+        $pendingCount = $pendingQuery->count();
+        $oldestPending = $pendingCount > 0 ? $pendingQuery->oldest('created_at')->first() : null;
+        $stalePending = $oldestPending !== null && $oldestPending->created_at?->lte(now()->subSeconds(60));
+
         return response()->json([
             'status' => $business->status,
-            'pending_sources' => $business->sources()->where('fetch_status', Source::STATUS_PENDING)->count(),
+            'pending_sources' => $pendingCount,
+            'stale_pending' => $stalePending,
             'open_questions' => $business->questions()->where('status', 'open')->count(),
             'facts_count' => $business->facts()->count(),
         ]);

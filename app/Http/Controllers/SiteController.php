@@ -7,6 +7,8 @@ use App\Models\Business;
 use App\Models\Site;
 use App\Models\SiteSection;
 use App\Models\SiteVersion;
+use App\Models\Source;
+use App\Services\Generation\GenerationGuard;
 use App\Services\Generation\SiteGenerator;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -18,14 +20,25 @@ use Illuminate\View\View;
 
 class SiteController extends Controller
 {
-    public function generate(Business $business, SiteGenerator $generator): RedirectResponse
+    public function generate(Request $request, Business $business, SiteGenerator $generator, GenerationGuard $guard): RedirectResponse
     {
         abort_unless($business->user_id === Auth::id(), 403);
 
-        if ($business->hasBlockingQuestions()) {
+        $readiness = $guard->evaluate($business);
+        if (! $readiness['allowed']) {
             return redirect()
                 ->route('businesses.facts', $business)
-                ->with('error', 'Please resolve all open disambiguation and conflict questions before generating.');
+                ->with('error', implode(' ', $readiness['blockers']));
+        }
+
+        if ($readiness['incomplete_sources']->isNotEmpty() && ! $request->boolean('confirm_partial')) {
+            $names = $readiness['incomplete_sources']
+                ->map(fn (Source $s) => ($s->url ?? ($s->meta['original_name'] ?? $s->type))." ({$s->fetch_status})")
+                ->implode(', ');
+
+            return redirect()
+                ->route('businesses.facts', $business)
+                ->with('error', "Some sources are incomplete ({$names}). Please confirm generation with partial sources on the Fact Sheet.");
         }
 
         try {
@@ -46,8 +59,13 @@ class SiteController extends Controller
         abort_unless($business->user_id === Auth::id(), 403);
 
         $site = $business->site()->with(['sections', 'versions'])->firstOrFail();
+        $uploadedImages = $business->sources()
+            ->where('type', Source::TYPE_FILE)
+            ->get()
+            ->filter(fn (Source $s) => in_array($s->meta['extension'] ?? '', ['jpg', 'jpeg', 'png', 'webp'], true) && $s->path)
+            ->values();
 
-        return view('sites.edit', compact('business', 'site'));
+        return view('sites.edit', compact('business', 'site', 'uploadedImages'));
     }
 
     public function updateSection(Request $request, Business $business, SiteSection $section): RedirectResponse
@@ -61,16 +79,24 @@ class SiteController extends Controller
             'body' => ['nullable', 'string', 'max:5000'],
             'items_text' => ['nullable', 'string', 'max:5000'],
             'cta_text' => ['nullable', 'string', 'max:120'],
+            'image_ids' => ['nullable', 'array'],
+            'image_ids.*' => ['integer'],
             'visible' => ['nullable', 'boolean'],
             'locked' => ['nullable', 'boolean'],
         ]);
+
+        $allowedImageIds = $business->sources()->pluck('id')->all();
+        $selectedImageIds = array_values(array_intersect(
+            array_map('intval', $validated['image_ids'] ?? []),
+            $allowedImageIds
+        ));
 
         $items = array_values(array_filter(
             array_map('trim', preg_split('/\r\n|\r|\n/', (string) ($validated['items_text'] ?? '')) ?: []),
             fn (string $line) => $line !== ''
         ));
 
-        DB::transaction(function () use ($site, $section, $validated, $items, $request): void {
+        DB::transaction(function () use ($site, $section, $validated, $items, $selectedImageIds, $request): void {
             $section->update([
                 'content' => [
                     'heading' => (string) ($validated['heading'] ?? ''),
@@ -78,6 +104,7 @@ class SiteController extends Controller
                     'body' => (string) ($validated['body'] ?? ''),
                     'items' => $items,
                     'cta_text' => (string) ($validated['cta_text'] ?? ''),
+                    'image_ids' => $selectedImageIds,
                 ],
                 'visible' => $request->boolean('visible'),
                 'locked' => $request->boolean('locked'),

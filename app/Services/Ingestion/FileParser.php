@@ -151,11 +151,11 @@ class FileParser
             ];
         } catch (Throwable $e) {
             return [
-                'fetch_status' => Source::STATUS_OK,
+                'fetch_status' => Source::STATUS_FAILED,
                 'raw_text' => null,
                 'meta' => [
-                    'parser' => 'image_stored_without_ai',
-                    'ai_error' => $e->getMessage(),
+                    'parser' => 'gemini_vision',
+                    'error' => 'Image analysis failed: '.$e->getMessage(),
                 ],
             ];
         }

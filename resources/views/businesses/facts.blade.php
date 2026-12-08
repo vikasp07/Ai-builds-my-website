@@ -14,13 +14,32 @@
         </div>
 
         <div>
-            @if ($blockingCount > 0)
-                <span class="inline-flex items-center rounded-lg border border-amber-300 bg-amber-50 px-4 py-2 text-sm font-medium text-amber-800">
-                    Resolve {{ $blockingCount }} blocking question(s) before generating
-                </span>
+            @if (! ($readiness['allowed'] ?? ($blockingCount === 0)))
+                <div class="max-w-md rounded-lg border border-amber-300 bg-amber-50 px-4 py-2.5 text-xs text-amber-900">
+                    <strong class="block font-semibold">Generation blocked:</strong>
+                    <ul class="mt-1 list-disc pl-4">
+                        @foreach ($readiness['blockers'] ?? ['Resolve open blocking questions before generating.'] as $blocker)
+                            <li>{{ $blocker }}</li>
+                        @endforeach
+                    </ul>
+                </div>
             @else
-                <form method="POST" action="{{ route('businesses.generate', $business) }}">
+                <form method="POST" action="{{ route('businesses.generate', $business) }}" class="space-y-2 text-right">
                     @csrf
+                    @if (($readiness['incomplete_sources'] ?? collect())->isNotEmpty())
+                        <div class="max-w-md rounded-lg border border-amber-200 bg-amber-50 p-3 text-left text-xs text-amber-900">
+                            <p class="font-semibold">Some sources were incomplete or blocked:</p>
+                            <ul class="mt-1 list-disc pl-4">
+                                @foreach ($readiness['incomplete_sources'] as $inc)
+                                    <li>{{ $inc->url ?? ($inc->meta['original_name'] ?? $inc->type) }} ({{ $inc->fetch_status }})</li>
+                                @endforeach
+                            </ul>
+                            <label class="mt-2 flex items-center gap-2 font-medium">
+                                <input type="checkbox" name="confirm_partial" value="1" required>
+                                <span>I confirm — generate using only my confirmed facts</span>
+                            </label>
+                        </div>
+                    @endif
                     <button type="submit" class="rounded-lg bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-indigo-700">
                         {{ $business->site ? 'Regenerate Website' : 'Generate Website' }}
                     </button>

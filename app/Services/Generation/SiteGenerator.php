@@ -18,12 +18,14 @@ class SiteGenerator
     public function __construct(
         private readonly AiClient $aiClient,
         private readonly PostGenerationValidator $validator,
+        private readonly GenerationGuard $guard,
     ) {}
 
     public function generate(Business $business): Site
     {
-        if ($business->hasBlockingQuestions()) {
-            throw new RuntimeException('Resolve all disambiguation and conflict questions before generating.');
+        $readiness = $this->guard->evaluate($business);
+        if (! $readiness['allowed']) {
+            throw new RuntimeException(implode(' ', $readiness['blockers']));
         }
 
         $confirmedFacts = $business->facts()
@@ -37,13 +39,15 @@ class SiteGenerator
         ])->values()->all();
 
         $hasTestimonials = $confirmedFacts->contains('key', 'testimonials');
-        $imageCount = $business->sources()
+        $imageIds = $business->sources()
             ->where('type', Source::TYPE_FILE)
             ->get()
             ->filter(fn (Source $s) => in_array($s->meta['extension'] ?? '', ['jpg', 'jpeg', 'png', 'webp'], true))
-            ->count();
+            ->pluck('id')
+            ->values()
+            ->all();
 
-        $systemPrompt = $this->buildSystemPrompt($hasTestimonials, $imageCount > 0);
+        $systemPrompt = $this->buildSystemPrompt($hasTestimonials, $imageIds !== []);
         $userPrompt = "Business: {$business->name} ({$business->city})\nConfirmed facts JSON:\n".json_encode($factsPayload, JSON_PRETTY_PRINT);
 
         $response = $this->aiClient->generateJson($systemPrompt, $userPrompt, $this->siteSchema());
@@ -77,6 +81,9 @@ class SiteGenerator
                 }
 
                 $content = $this->normalizeSectionContent($sectionData);
+                if ($type === 'gallery' && $imageIds !== []) {
+                    $content['image_ids'] = $imageIds;
+                }
                 $validation = $this->validator->validate($content, $confirmedFacts, $type);
 
                 if (! $validation->passed) {
