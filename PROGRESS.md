@@ -77,3 +77,11 @@
   - Upgraded App UI (`layouts/app.blade.php`, `welcome.blade.php`, `dashboard.blade.php`, `businesses/show.blade.php` with Uploaded Photos gallery) and Generated Public Site UI (`sites/public.blade.php` with palette-matched hero gradients, sticky navbar, alternating sections, cards, and responsive photo gallery).
 - **Tested**: `48` tests (`199` assertions) passing, including batched image + fact extraction test, and `npm run build`.
 - **Known issues**: None.
+
+## UI Overhaul: `feat/ui-polish`
+- **Done**:
+  - Added `<x-workflow-steps>` 4-step interactive navigation bar across Sources, Fact Sheet, Site Editor, and Live Website.
+  - Upgraded Dashboard (KPI metric cards, monogram avatars, status pills, live URL badges, quick links), Intake form (interactive Alpine file & photo preview thumbnails), Fact Sheet (filterable fact status tabs + polished question cards), and Auth views.
+  - Upgraded Generated Public Website (`sites/public.blade.php`) with 6 theme palettes (`indigo`, `emerald`, `amber`, `teal`, `rose`, `slate`), mobile hamburger menu, radial hero accents, section-specific layouts (`hero`, `services`/`pricing` cards, `testimonials` quote cards, `contact`/`hours` feature boxes, `gallery` with Alpine lightbox modal), and `[x-cloak]` styling.
+- **Tested**: `48` tests (`199` assertions) passing and `npm run build` clean.
+- **Known issues**: None.

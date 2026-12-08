@@ -222,7 +222,7 @@ class SiteController extends Controller
 
         $validated = $request->validate([
             'slug' => ['required', 'string', 'max:120', Rule::unique('sites', 'slug')->ignore($site->id)],
-            'palette' => ['required', 'in:indigo,emerald,amber,slate'],
+            'palette' => ['required', 'in:indigo,emerald,amber,slate,teal,rose'],
         ]);
 
         $site->update([
