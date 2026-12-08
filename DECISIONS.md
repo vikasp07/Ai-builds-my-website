@@ -66,3 +66,6 @@
 ## Bugfix: `fix/ingestion-pending-sources`
 - **`INGESTION_MODE=sync` Default**: Defaulted `INGESTION_MODE` to `sync` so ingestion and extraction work out-of-the-box without a separate `queue:work` process; setting `INGESTION_MODE=queue` restores async queueing with a "Process now" fallback and >60s stale-queue warning banner.
 - **Minimum Confirmed Facts Guard**: `GenerationGuard` enforces that generation never runs with pending sources or fewer than the minimum confirmed facts (`name`, `services`/`about`, and at least one contact method or `address`), and requires explicit user confirmation when any source is `partial`, `blocked`, or `failed`.
+
+## Optimization & UI Polish: `feat/optimize-ui-and-images`
+- **Batched Multimodal & Fact Extraction**: `FileParser::parseImageBatch()` downscales images to 768px JPEG and sends up to 6 per Gemini call, and `FactExtractor::extractFromBatch()` extracts facts across multiple sources in a single call with `[SOURCE #id]` tags—avoiding Gemini free-tier RPM/TPM limits while preserving per-source provenance.

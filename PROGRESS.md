@@ -69,3 +69,11 @@
   - Added selectable `image_ids` for `hero` and `gallery` in `SiteController` / `sites/edit.blade.php` / `sites/public.blade.php`.
 - **Tested**: Full suite (`47` tests, `193` assertions passing), `npm run build`, and live smoke check on `instagram.com/feel_the_beatofficial/` (`social_link`, `blocked`) and `youtube.com/@aniketgaikwadofficial8336` (`social_link`, `ok`).
 - **Known issues**: None.
+
+## Optimization & UI Polish: `feat/optimize-ui-and-images`
+- **Done**:
+  - Fixed `public/storage` Windows junction via `php artisan storage:link` so uploaded images serve cleanly at `/storage/...`.
+  - Added GD image downscaling (max 768px, JPEG 75%) and batched image vision (`FileParser::parseImageBatch`) + batched fact extraction (`FactExtractor::extractFromBatch`) in `IngestionRunner`, cutting Gemini API calls by ~75% and reducing token usage.
+  - Upgraded App UI (`layouts/app.blade.php`, `welcome.blade.php`, `dashboard.blade.php`, `businesses/show.blade.php` with Uploaded Photos gallery) and Generated Public Site UI (`sites/public.blade.php` with palette-matched hero gradients, sticky navbar, alternating sections, cards, and responsive photo gallery).
+- **Tested**: `48` tests (`199` assertions) passing, including batched image + fact extraction test, and `npm run build`.
+- **Known issues**: None.
