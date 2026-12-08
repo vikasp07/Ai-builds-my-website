@@ -80,6 +80,37 @@
         </div>
     @endif
 
+    @php
+        $imageSources = $business->sources->filter(fn ($s) => $s->type === 'file' && in_array(strtolower((string) ($s->meta['extension'] ?? '')), ['jpg', 'jpeg', 'png', 'webp', 'gif'], true) && $s->path);
+    @endphp
+
+    @if ($imageSources->isNotEmpty())
+        <div class="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs">
+            <h2 class="text-lg font-semibold text-slate-900">Uploaded Photos ({{ $imageSources->count() }})</h2>
+            <p class="mt-1 text-sm text-slate-600">Stored on the public disk and available to select in your Hero and Gallery sections.</p>
+            <div class="mt-4 grid gap-4 sm:grid-cols-3 lg:grid-cols-4">
+                @foreach ($imageSources as $img)
+                    <div class="overflow-hidden rounded-xl border border-slate-200 bg-slate-50">
+                        <img src="{{ \Illuminate\Support\Facades\Storage::url($img->path) }}"
+                             alt="{{ $img->meta['alt_text'] ?? $img->meta['original_name'] ?? 'Uploaded photo' }}"
+                             class="h-36 w-full object-cover">
+                        <div class="p-2.5 text-xs">
+                            <div class="flex items-center justify-between gap-1">
+                                <span class="truncate font-medium text-slate-800">{{ $img->meta['original_name'] ?? 'Photo' }}</span>
+                                <span class="rounded-full px-2 py-0.5 text-[10px] font-semibold capitalize {{ $img->fetch_status === 'ok' ? 'bg-emerald-50 text-emerald-700' : ($img->fetch_status === 'failed' ? 'bg-rose-50 text-rose-700' : 'bg-slate-200 text-slate-700') }}">
+                                    {{ $img->fetch_status }}
+                                </span>
+                            </div>
+                            @if (!empty($img->meta['alt_text']))
+                                <p class="mt-1 line-clamp-2 text-slate-500">{{ $img->meta['alt_text'] }}</p>
+                            @endif
+                        </div>
+                    </div>
+                @endforeach
+            </div>
+        </div>
+    @endif
+
     <div class="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
         <h2 class="text-lg font-semibold text-slate-900">Sources ({{ $business->sources->count() }})</h2>
         <p class="mt-1 text-sm text-slate-600">All links, files, and notes attached to this business.</p>

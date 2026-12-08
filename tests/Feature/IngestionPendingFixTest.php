@@ -201,4 +201,62 @@ class IngestionPendingFixTest extends TestCase
 
         $this->assertDatabaseCount('sites', 0);
     }
+
+    public function test_batched_image_ingestion_and_batched_fact_extraction_use_single_ai_call_each(): void
+    {
+        Storage::fake('public');
+        Storage::disk('public')->put('businesses/1/uploads/img1.jpg', 'jpg1');
+        Storage::disk('public')->put('businesses/1/uploads/img2.jpg', 'jpg2');
+
+        $business = Business::factory()->create(['status' => Business::STATUS_INGESTING]);
+        $img1 = Source::factory()->create([
+            'business_id' => $business->id,
+            'type' => Source::TYPE_FILE,
+            'path' => 'businesses/1/uploads/img1.jpg',
+            'meta' => ['extension' => 'jpg'],
+            'fetch_status' => Source::STATUS_PENDING,
+        ]);
+        $img2 = Source::factory()->create([
+            'business_id' => $business->id,
+            'type' => Source::TYPE_FILE,
+            'path' => 'businesses/1/uploads/img2.jpg',
+            'meta' => ['extension' => 'jpg'],
+            'fetch_status' => Source::STATUS_PENDING,
+        ]);
+        $note1 = Source::factory()->create([
+            'business_id' => $business->id,
+            'type' => Source::TYPE_USER_INPUT,
+            'raw_text' => 'We offer Hip-Hop and Salsa classes.',
+            'fetch_status' => Source::STATUS_OK,
+        ]);
+        $note2 = Source::factory()->create([
+            'business_id' => $business->id,
+            'type' => Source::TYPE_USER_INPUT,
+            'raw_text' => 'Call us at 9876543210.',
+            'fetch_status' => Source::STATUS_OK,
+        ]);
+
+        $ai = Mockery::mock(AiClient::class);
+        $ai->shouldReceive('generateJson')->once()->andReturn([
+            'images' => [
+                ['source_id' => $img1->id, 'alt_text' => 'Studio 1', 'visible_text' => ''],
+                ['source_id' => $img2->id, 'alt_text' => 'Studio 2', 'visible_text' => ''],
+            ],
+        ]);
+        $ai->shouldReceive('generateJson')->once()->andReturn([
+            'facts' => [
+                ['source_id' => $note1->id, 'key' => 'services', 'value' => 'Hip-Hop and Salsa', 'snippet' => 'We offer Hip-Hop and Salsa classes.', 'confidence' => 0.95],
+                ['source_id' => $note2->id, 'key' => 'phone', 'value' => '9876543210', 'snippet' => 'Call us at 9876543210.', 'confidence' => 0.95],
+            ],
+        ]);
+        $this->app->instance(AiClient::class, $ai);
+
+        app(FileParser::class)->parseImageBatch(collect([$img1, $img2]));
+        app(\App\Services\Facts\FactExtractor::class)->extractFromBatch(collect([$note1, $note2]));
+
+        $this->assertEquals(Source::STATUS_OK, $img1->fresh()->fetch_status);
+        $this->assertEquals('Studio 2', $img2->fresh()->meta['alt_text']);
+        $this->assertDatabaseHas('facts', ['business_id' => $business->id, 'source_id' => $note1->id, 'key' => 'services']);
+        $this->assertDatabaseHas('facts', ['business_id' => $business->id, 'source_id' => $note2->id, 'key' => 'phone']);
+    }
 }

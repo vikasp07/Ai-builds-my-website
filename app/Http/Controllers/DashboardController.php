@@ -11,6 +11,7 @@ class DashboardController extends Controller
     {
         $businesses = Auth::user()
             ->businesses()
+            ->with('site')
             ->withCount(['sources', 'facts', 'questions'])
             ->latest()
             ->get();
