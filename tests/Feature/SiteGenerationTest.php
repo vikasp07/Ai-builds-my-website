@@ -71,6 +71,18 @@ class SiteGenerationTest extends TestCase
             'city' => 'Austin',
         ]);
 
+        Fact::factory()->create([
+            'business_id' => $business->id,
+            'key' => 'name',
+            'value' => ['value' => 'Sunrise Bakery'],
+            'status' => Fact::STATUS_USER_PROVIDED,
+        ]);
+        Fact::factory()->create([
+            'business_id' => $business->id,
+            'key' => 'services',
+            'value' => ['value' => 'Sourdough and pastries'],
+            'status' => Fact::STATUS_CONFIRMED,
+        ]);
         $confirmed = Fact::factory()->create([
             'business_id' => $business->id,
             'key' => 'phone',

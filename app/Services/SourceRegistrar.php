@@ -93,6 +93,9 @@ class SourceRegistrar
             'facebook.com',
             'fb.com',
             'm.facebook.com',
+            'youtube.com',
+            'm.youtube.com',
+            'youtu.be',
             'linkedin.com',
             'twitter.com',
             'x.com',
@@ -109,6 +112,6 @@ class SourceRegistrar
             return Source::TYPE_GOOGLE_LISTING;
         }
 
-        return Source::TYPE_USER_INPUT;
+        return Source::TYPE_WEB_LINK;
     }
 }

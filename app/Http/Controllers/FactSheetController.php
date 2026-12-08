@@ -8,6 +8,7 @@ use App\Models\Fact;
 use App\Models\Question;
 use App\Models\Source;
 use App\Services\Facts\FactReconciler;
+use App\Services\Generation\GenerationGuard;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -16,7 +17,7 @@ use Illuminate\View\View;
 
 class FactSheetController extends Controller
 {
-    public function show(Business $business, FactReconciler $reconciler): View
+    public function show(Business $business, FactReconciler $reconciler, GenerationGuard $guard): View
     {
         abort_unless($business->user_id === Auth::id(), 403);
 
@@ -24,11 +25,12 @@ class FactSheetController extends Controller
         $business->load(['sources', 'facts.source', 'questions', 'site']);
 
         $openQuestions = $business->questions->where('status', Question::STATUS_OPEN);
+        $readiness = $guard->evaluate($business);
         $blockingCount = $openQuestions
             ->whereIn('type', [Question::TYPE_DISAMBIGUATION, Question::TYPE_CONFLICT])
             ->count();
 
-        return view('businesses.facts', compact('business', 'openQuestions', 'blockingCount'));
+        return view('businesses.facts', compact('business', 'openQuestions', 'blockingCount', 'readiness'));
     }
 
     public function answerQuestion(

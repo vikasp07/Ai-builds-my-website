@@ -12,6 +12,8 @@ return [
 
     'search_provider' => env('SEARCH_PROVIDER', 'gemini_grounding'),
 
+    'ingestion_mode' => env('INGESTION_MODE', 'sync'),
+
     'ingestion' => [
         'max_http_bytes' => (int) env('INGESTION_MAX_HTTP_BYTES', 2097152),
         'http_timeout' => (int) env('INGESTION_HTTP_TIMEOUT', 15),

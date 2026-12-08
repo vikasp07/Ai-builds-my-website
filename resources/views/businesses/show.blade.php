@@ -24,10 +24,30 @@
         </div>
     </div>
 
-    @if ($business->status === 'ingesting' || $business->sources->contains('fetch_status', 'pending'))
+    @php
+        $pendingSources = $business->sources->where('fetch_status', 'pending');
+        $hasPending = $pendingSources->isNotEmpty();
+        $stalePending = $hasPending && $pendingSources->contains(fn ($s) => $s->created_at && $s->created_at->lte(now()->subSeconds(60)));
+    @endphp
+
+    @if ($stalePending)
+        <div class="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+            <div>
+                <strong>Queue worker may not be running.</strong>
+                Run <code class="rounded bg-amber-100 px-1.5 py-0.5 text-xs">php artisan queue:work</code>, or click <strong>Process now</strong>.
+            </div>
+            <form method="POST" action="{{ route('businesses.process', $business) }}">
+                @csrf
+                <button type="submit" class="rounded-lg bg-amber-700 px-4 py-1.5 text-xs font-semibold text-white hover:bg-amber-800">
+                    Process now
+                </button>
+            </form>
+        </div>
+    @elseif ($business->status === 'ingesting' || $hasPending)
         <div x-data="{
                 status: '{{ $business->status }}',
-                pending: {{ $business->sources->where('fetch_status', 'pending')->count() }},
+                pending: {{ $pendingSources->count() }},
+                stale: false,
                 init() {
                     const timer = setInterval(async () => {
                         const res = await fetch('{{ route('businesses.status', $business) }}');
@@ -35,6 +55,7 @@
                         const data = await res.json();
                         this.status = data.status;
                         this.pending = data.pending_sources;
+                        this.stale = Boolean(data.stale_pending);
                         if (data.pending_sources === 0 && data.status !== 'ingesting') {
                             clearInterval(timer);
                             window.location.reload();
@@ -42,8 +63,20 @@
                     }, 3000);
                 }
             }"
-            class="rounded-xl border border-indigo-200 bg-indigo-50 px-4 py-3 text-sm text-indigo-800">
-            Processing sources in the background (<span x-text="pending"></span> pending)... This page refreshes automatically when ready.
+            class="space-y-2">
+            <div class="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-indigo-200 bg-indigo-50 px-4 py-3 text-sm text-indigo-800">
+                <span>Processing sources in the background (<span x-text="pending"></span> pending)... This page refreshes automatically when ready.</span>
+                <form method="POST" action="{{ route('businesses.process', $business) }}">
+                    @csrf
+                    <button type="submit" class="rounded-lg bg-indigo-700 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-indigo-800">
+                        Process now
+                    </button>
+                </form>
+            </div>
+            <div x-show="stale" x-cloak class="rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+                <strong>Queue worker may not be running.</strong>
+                Run <code class="rounded bg-amber-100 px-1.5 py-0.5 text-xs">php artisan queue:work</code>, or click <strong>Process now</strong>.
+            </div>
         </div>
     @endif
 
@@ -69,6 +102,9 @@
                             @endif
                             @if (!empty($source->meta['extraction_error']))
                                 <p class="mt-1 text-xs text-rose-600">Extraction error: {{ $source->meta['extraction_error'] }}</p>
+                            @endif
+                            @if (!empty($source->meta['alt_text']))
+                                <p class="mt-1 text-xs text-slate-500">Image description: {{ $source->meta['alt_text'] }}</p>
                             @endif
                         </div>
                         <div class="flex items-center gap-2">

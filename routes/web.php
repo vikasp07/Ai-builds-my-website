@@ -26,6 +26,9 @@ Route::middleware('auth')->group(function () {
     Route::post('/businesses', [BusinessController::class, 'store'])->name('businesses.store');
     Route::get('/businesses/{business}', [BusinessController::class, 'show'])->name('businesses.show');
     Route::get('/businesses/{business}/status', [BusinessController::class, 'status'])->name('businesses.status');
+    Route::post('/businesses/{business}/process', [BusinessController::class, 'processNow'])
+        ->middleware('throttle:20,1')
+        ->name('businesses.process');
     Route::post('/businesses/{business}/sources', [BusinessController::class, 'addSources'])
         ->middleware('throttle:20,1')
         ->name('businesses.sources.store');
