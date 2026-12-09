@@ -17,7 +17,7 @@ class DatabaseSeeder extends Seeder
     public function run(): void
     {
         $user = User::factory()->create([
-            'name' => 'Demo Owner',
+            'name' => 'Business Owner',
             'email' => 'demo@example.com',
             'password' => 'password',
         ]);
@@ -64,7 +64,7 @@ class DatabaseSeeder extends Seeder
             'slug' => 'sunrise-bakery-austin',
             'status' => Site::STATUS_DRAFT,
             'theme' => ['palette' => 'amber', 'font' => 'sans'],
-            'is_demo' => true,
+            'is_demo' => false,
             'noindex' => true,
         ]);
 
@@ -85,7 +85,7 @@ class DatabaseSeeder extends Seeder
             'snapshot' => [
                 'sections' => [$section->toArray()],
             ],
-            'reason' => 'Initial demo seed',
+            'reason' => 'Initial seed',
         ]);
     }
 }

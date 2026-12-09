@@ -33,9 +33,9 @@ class DemoSeedCommandTest extends TestCase
         $this->assertTrue($ftb->facts->every(fn ($f) => filled($f->snippet) && $f->source_id !== null));
         $this->assertTrue($jb->facts->every(fn ($f) => filled($f->snippet) && $f->source_id !== null));
 
-        // Seeded site is demo + noindex
+        // Seeded site has no demo banner and retains noindex
         $site = Site::where('business_id', $ftb->id)->firstOrFail();
-        $this->assertTrue($site->is_demo);
+        $this->assertFalse($site->is_demo);
         $this->assertTrue($site->noindex);
     }
 
@@ -54,7 +54,7 @@ class DemoSeedCommandTest extends TestCase
 
         $this->assertEquals(0, $jb->questions()->where('type', Question::TYPE_CONFLICT)->where('status', Question::STATUS_OPEN)->count());
         $jbSite = Site::where('business_id', $jb->id)->firstOrFail();
-        $this->assertTrue($jbSite->is_demo);
+        $this->assertFalse($jbSite->is_demo);
         $this->assertTrue($jbSite->noindex);
     }
 }

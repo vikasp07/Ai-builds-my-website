@@ -30,7 +30,7 @@ class DemoBusinessesSeeder extends Seeder
 
         $user = User::firstOrCreate(
             ['email' => 'demo@example.com'],
-            ['name' => 'Demo Owner', 'password' => 'password'],
+            ['name' => 'Business Owner', 'password' => 'password'],
         );
 
         // Remove existing demo records for idempotency across flag runs.
@@ -228,13 +228,13 @@ class DemoBusinessesSeeder extends Seeder
             ],
         ]);
 
-        // Create a demo draft site grounded strictly in verified facts
+        // Create a draft site grounded strictly in verified facts
         $site = Site::create([
             'business_id' => $business->id,
             'slug' => 'feel-the-beat-dance-academy-panvel',
             'status' => Site::STATUS_DRAFT,
             'theme' => ['palette' => 'indigo'],
-            'is_demo' => true,
+            'is_demo' => false,
             'noindex' => true,
         ]);
 
@@ -286,7 +286,7 @@ class DemoBusinessesSeeder extends Seeder
         $site->load('sections');
         $site->versions()->create([
             'snapshot' => ['sections' => $site->sections->toArray()],
-            'reason' => 'Demo seed',
+            'reason' => 'Initial seed',
         ]);
     }
 
@@ -577,7 +577,7 @@ class DemoBusinessesSeeder extends Seeder
                 'slug' => 'jimmy-boy-mumbai',
                 'status' => Site::STATUS_DRAFT,
                 'theme' => ['palette' => 'amber'],
-                'is_demo' => true,
+                'is_demo' => false,
                 'noindex' => true,
             ]);
 
@@ -616,7 +616,7 @@ class DemoBusinessesSeeder extends Seeder
             $site->load('sections');
             $site->versions()->create([
                 'snapshot' => ['sections' => $site->sections->toArray()],
-                'reason' => 'Demo seed (--resolved)',
+                'reason' => 'Initial seed (--resolved)',
             ]);
         }
     }

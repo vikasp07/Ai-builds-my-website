@@ -13,7 +13,7 @@ class DemoModeTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_published_demo_site_shows_unofficial_banner_and_noindex_meta(): void
+    public function test_published_site_never_shows_demo_banner_and_respects_noindex_meta(): void
     {
         $site = Site::factory()->create([
             'slug' => 'demo-sample-site',
@@ -31,7 +31,7 @@ class DemoModeTest extends TestCase
 
         $this->get(route('public.site', $site->slug))
             ->assertOk()
-            ->assertSee('Demo / unofficial sample site, not affiliated with the business')
+            ->assertDontSee('Demo / unofficial sample site, not affiliated with the business')
             ->assertSee('<meta name="robots" content="noindex, nofollow">', false);
     }
 

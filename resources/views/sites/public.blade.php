@@ -94,11 +94,6 @@
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 <body class="min-h-screen bg-white text-slate-900 antialiased" x-data="{ mobileNav: false, lightboxUrl: null, lightboxAlt: '' }" @keydown.escape.window="lightboxUrl = null">
-    @if ($site->is_demo)
-        <div class="border-b border-amber-200 bg-amber-50 px-4 py-1.5 text-center text-xs font-medium text-amber-900">
-            Demo / unofficial sample site, not affiliated with the business
-        </div>
-    @endif
     <header class="sticky top-0 z-30 border-b border-slate-200/80 bg-white/90 backdrop-blur-md">
         <div class="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3.5 sm:px-6">
             <a href="#top" class="flex items-center gap-2.5 min-w-0">
